@@ -1,0 +1,339 @@
+.page {
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 48rpx 32rpx 64rpx;
+}
+
+/* ---------- 通用加载态 ---------- */
+.center-card {
+    display: flex;
+    min-height: 50vh;
+    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.spinner {
+    width: 48rpx;
+    height: 48rpx;
+    border: 6rpx solid #d9f2e6;
+    border-top-color: #07c160;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.state-text {
+    margin-top: 24rpx;
+    color: #646a73;
+    font-size: 28rpx;
+}
+
+/* ---------- 登录态 ---------- */
+.login-wrap {
+    display: flex;
+    min-height: 78vh;
+    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.login-hero {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    margin-bottom: 96rpx;
+}
+
+.logo-dot {
+    display: flex;
+    width: 148rpx;
+    height: 148rpx;
+    align-items: center;
+    border-radius: 40rpx;
+    background: linear-gradient(135deg, #0e7c66, #07c160);
+    color: #ffffff;
+    font-size: 72rpx;
+    font-weight: 700;
+    justify-content: center;
+    box-shadow: 0 12rpx 32rpx rgba(7, 193, 96, 0.28);
+}
+
+.login-title {
+    margin-top: 32rpx;
+    font-size: 44rpx;
+    font-weight: 700;
+    color: #1f2329;
+}
+
+.login-sub {
+    margin-top: 16rpx;
+    color: #646a73;
+    font-size: 28rpx;
+}
+
+.auth-wechat-btn {
+    width: 100%;
+    height: 100rpx;
+    line-height: 100rpx;
+    border-radius: 52rpx;
+    background: #07c160;
+    color: #ffffff;
+    font-size: 34rpx;
+    font-weight: 600;
+    box-shadow: 0 10rpx 28rpx rgba(7, 193, 96, 0.32);
+}
+
+.auth-wechat-btn[disabled] {
+    background: #9be3bd;
+    color: #ffffff;
+}
+
+.login-tip {
+    margin-top: 28rpx;
+    color: #8a9099;
+    font-size: 24rpx;
+    text-align: center;
+    line-height: 1.6;
+}
+
+.login-error {
+    margin-top: 20rpx;
+    color: #d93026;
+    font-size: 26rpx;
+    text-align: center;
+}
+
+/* ---------- 已登录主界面 ---------- */
+.head-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 36rpx;
+    border-radius: 28rpx;
+    background: linear-gradient(135deg, #0e7c66, #07c160);
+    color: #ffffff;
+}
+
+.hello {
+    display: block;
+    font-size: 40rpx;
+    font-weight: 700;
+}
+
+.hello-sub {
+    display: block;
+    margin-top: 10rpx;
+    font-size: 26rpx;
+    opacity: 0.85;
+}
+
+.head-actions {
+    display: flex;
+    align-items: center;
+}
+
+.head-actions .signout + .signout {
+    margin-left: 16rpx;
+}
+
+.signout {
+    padding: 10rpx 24rpx;
+    border: 2rpx solid rgba(255, 255, 255, 0.6);
+    border-radius: 28rpx;
+    font-size: 24rpx;
+}
+
+/* ---------- 视图切换 ---------- */
+.mode-tabs {
+    display: flex;
+    margin-top: 24rpx;
+}
+
+.mode-tab {
+    padding: 12rpx 32rpx;
+    margin-right: 16rpx;
+    border-radius: 26rpx;
+    background: #ffffff;
+    color: #646a73;
+    font-size: 24rpx;
+}
+
+.mode-tab.on {
+    background: #07c160;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* ---------- 分组 ---------- */
+.group {
+    margin-top: 24rpx;
+}
+
+.g-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 8rpx 12rpx;
+}
+
+.g-date {
+    font-size: 26rpx;
+    font-weight: 600;
+    color: #646a73;
+}
+
+.g-date-today {
+    color: #07c160;
+}
+
+.g-count {
+    font-size: 22rpx;
+    color: #a2a7ae;
+}
+
+.add-card {
+    margin-top: 28rpx;
+    padding: 28rpx 32rpx;
+    border-radius: 24rpx;
+    background: #ffffff;
+}
+
+.add-input {
+    height: 76rpx;
+    padding: 0 20rpx;
+    border-radius: 16rpx;
+    background: #f5f7fa;
+    font-size: 28rpx;
+}
+
+.add-row {
+    display: flex;
+    align-items: center;
+    margin-top: 20rpx;
+}
+
+.add-picker {
+    padding: 12rpx 20rpx;
+    margin-right: 16rpx;
+    border-radius: 14rpx;
+    background: #f5f7fa;
+    color: #1f2329;
+    font-size: 26rpx;
+}
+
+.add-btn {
+    margin-left: auto;
+    background: #07c160;
+    color: #ffffff;
+    font-size: 26rpx;
+}
+
+.add-msg {
+    display: block;
+    margin-top: 16rpx;
+    color: #d93026;
+    font-size: 24rpx;
+}
+
+.add-msg-ok {
+    color: #07c160;
+}
+
+/* ---------- 列表 ---------- */
+.list-card {
+    margin-top: 28rpx;
+    padding: 48rpx 32rpx;
+    border-radius: 24rpx;
+    background: #ffffff;
+    text-align: center;
+}
+
+.list-empty {
+    color: #8a9099;
+    font-size: 26rpx;
+}
+
+.list-error {
+    display: block;
+    color: #d93026;
+    font-size: 26rpx;
+}
+
+.retry-btn {
+    margin-top: 20rpx;
+    background: #f2f3f5;
+    color: #1f2329;
+}
+
+.plan-item {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 20rpx;
+    padding: 28rpx 32rpx;
+    border-radius: 24rpx;
+    background: #ffffff;
+}
+
+.check {
+    flex: none;
+    width: 44rpx;
+    height: 44rpx;
+    margin-top: 6rpx;
+    border: 3rpx solid #c9ced6;
+    border-radius: 50%;
+}
+
+.check-done {
+    border-color: #07c160;
+    background: #07c160;
+    position: relative;
+}
+
+.check-done::after {
+    content: '';
+    position: absolute;
+    left: 13rpx;
+    top: 6rpx;
+    width: 12rpx;
+    height: 22rpx;
+    border-right: 4rpx solid #ffffff;
+    border-bottom: 4rpx solid #ffffff;
+    transform: rotate(45deg);
+}
+
+.plan-body {
+    flex: 1;
+    margin: 0 20rpx;
+}
+
+.plan-content {
+    display: block;
+    font-size: 30rpx;
+    color: #1f2329;
+    line-height: 1.5;
+}
+
+.plan-content-done {
+    color: #9aa0a8;
+    text-decoration: line-through;
+}
+
+.plan-meta {
+    display: block;
+    margin-top: 8rpx;
+    color: #8a9099;
+    font-size: 24rpx;
+}
+
+.plan-del {
+    flex: none;
+    margin-top: 4rpx;
+    color: #d93026;
+    font-size: 26rpx;
+}

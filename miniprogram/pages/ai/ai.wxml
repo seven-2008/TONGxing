@@ -1,0 +1,123 @@
+<view class="page">
+    <!-- 行程切换 + 步骤条 -->
+    <view class="trip-switch">
+        <view class="pill {{tripId === 'hz' ? 'on' : ''}}" bindtap="switchTrip" data-id="hz">杭州</view>
+        <view class="pill {{tripId === 'cd' ? 'on' : ''}}" bindtap="switchTrip" data-id="cd">成都</view>
+    </view>
+    <view class="steps">
+        <view class="step {{step === 1 ? 'on' : ''}}" bindtap="setStep" data-step="1"><text class="s-n">1</text><text class="s-t">理解需求</text></view>
+        <view class="step {{step === 2 ? 'on' : ''}}" bindtap="setStep" data-step="2"><text class="s-n">2</text><text class="s-t">行程生成</text></view>
+        <view class="step {{step === 3 ? 'on' : ''}}" bindtap="setStep" data-step="3"><text class="s-n">3</text><text class="s-t">变化提醒</text></view>
+        <view class="step {{step === 4 ? 'on' : ''}}" bindtap="setStep" data-step="4"><text class="s-n">4</text><text class="s-t">用户确认</text></view>
+    </view>
+
+    <!-- 第 1 步：理解需求 -->
+    <block wx:if="{{step === 1}}">
+        <view class="card">
+            <text class="card-title">VLM 抽取的结构化要素</text>
+            <text class="tiny">AI 真实跑通链路 · 每项带置信度与来源，可直接核查修正</text>
+            <view class="ext" wx:for="{{trip.extracted}}" wx:key="key">
+                <text class="ext-key">{{item.key}}</text>
+                <text class="ext-val">{{item.value}}</text>
+                <view class="conf-bar"><view class="conf-in" style="width: {{item.conf * 100}}%"></view></view>
+                <text class="ext-conf">{{item.from}} · 置信度 {{item.conf}}</text>
+            </view>
+        </view>
+        <view class="card">
+            <text class="card-title">灵感来源（用户主动分享）</text>
+            <view class="src" wx:for="{{trip.inspirations}}" wx:key="id">
+                <text class="src-tag">{{item.typeName}}</text>
+                <text class="src-text">{{item.text}}</text>
+            </view>
+        </view>
+    </block>
+
+    <!-- 第 2 步：行程生成 -->
+    <block wx:if="{{step === 2}}">
+        <view class="day-tabs">
+            <view class="d-tab {{dayIdx === index ? 'on' : ''}}" wx:for="{{trip.days}}" wx:key="id" bindtap="setDay" data-idx="{{index}}">
+                {{item.label}} · {{item.weekday}}
+            </view>
+        </view>
+        <view class="card" wx:for="{{trip.days}}" wx:key="id" wx:if="{{dayIdx === index}}">
+            <view class="wx-row">
+                <text class="card-title">{{item.date}} {{item.weatherText}}</text>
+            </view>
+            <view class="tl" wx:for="{{item.items}}" wx:for-item="it" wx:key="time">
+                <text class="tl-time">{{it.time}}</text>
+                <view class="tl-body">
+                    <view class="tl-head-row">
+                        <text class="tl-title">{{it.title}}</text>
+                        <text class="tl-tag {{it.tagClass}} {{it.affectedCls}}">{{it.tag}}</text>
+                    </view>
+                    <text class="tl-place">{{it.place}} · {{it.desc}}</text>
+                    <text class="tl-meta" wx:if="{{it.meta.length}}">{{it.meta}}</text>
+                </view>
+            </view>
+        </view>
+        <view class="note">天气 / 日历 / 距离以标注来源的模拟数据参与生成（演示标注）。</view>
+    </block>
+
+    <!-- 第 3 步：变化提醒 -->
+    <block wx:if="{{step === 3}}">
+        <view class="card" wx:for="{{trip.alerts}}" wx:key="id">
+            <view class="alert-head">
+                <text class="alert-title {{item.level}}">{{item.title}}</text>
+                <text class="tiny">{{item.sub}}</text>
+            </view>
+            <text class="alert-impact">{{item.impactText}}</text>
+            <text class="alert-cause">原因：{{item.cause}}</text>
+            <view class="alt {{selectedAlt[item.id] === o.id ? 'alt-on' : ''}} {{alertDone[item.id] && selectedAlt[item.id] === o.id ? 'alt-done' : ''}}"
+                wx:for="{{item.alternatives}}" wx:for-item="o" wx:key="o.id"
+                bindtap="pickAlt" data-alert="{{item.id}}" data-opt="{{o.id}}">
+                <view class="alt-head-row">
+                    <text class="alt-title">{{o.title}}</text>
+                    <text class="alt-score">{{o.score}}</text>
+                </view>
+                <text class="alt-desc">{{o.desc}}</text>
+                <view class="alt-tags">
+                    <text class="alt-tag" wx:for="{{o.tags}}" wx:for-item="tg" wx:key="*this">{{tg}}</text>
+                    <text class="alt-rec" wx:if="{{o.recommended}}">推荐</text>
+                </view>
+            </view>
+            <button class="confirm-btn" size="mini" wx:if="{{!alertDone[item.id]}}" bindtap="confirmAlt" data-alert="{{item.id}}">确认替换</button>
+            <text class="done-line" wx:else>✓ 已替换：{{item.result}}</text>
+        </view>
+        <view class="note" wx:if="{{trip.alerts.length === 0}}">当前演示行程没有触发的变化提醒。</view>
+    </block>
+
+    <!-- 第 4 步：用户确认 -->
+    <block wx:if="{{step === 4}}">
+        <view class="card">
+            <text class="card-title">确认结果与同步</text>
+            <view class="res" wx:for="{{trip.alerts}}" wx:key="id">
+                <text class="res-line">· {{alertDone[item.id] ? item.result : '未处理（保留原安排，可稍后再确认）'}}</text>
+            </view>
+            <view class="sync-row" wx:for="{{trip.syncMembers}}" wx:key="name">
+                <text class="sync-av">{{item.initial}}</text>
+                <text class="sync-name">{{item.name}}</text>
+                <text class="sync-state">{{item.state}}</text>
+            </view>
+        </view>
+        <view class="card">
+            <text class="card-title">敏感操作边界（由你本人执行）</text>
+            <view class="sens" wx:for="{{trip.sensitiveOps}}" wx:key="title">
+                <text class="sens-title">{{item.title}}</text>
+                <text class="sens-desc">{{item.desc}}</text>
+            </view>
+            <text class="tiny" wx:if="{{trip.sensitiveOps.length === 0}}">当前行程没有待执行的敏感操作。</text>
+        </view>
+        <view class="card">
+            <text class="card-title">反馈调整</text>
+            <textarea class="fb" value="{{feedback}}" placeholder="如：雨天方案很合适，茶席保留了我们想喝茶的习惯" bindinput="onFeedback" maxlength="120" auto-height></textarea>
+            <button class="fb-btn" size="mini" bindtap="submitFeedback">提交反馈</button>
+            <text class="msg" wx:if="{{feedbackMsg}}">{{feedbackMsg}}</text>
+        </view>
+    </block>
+
+    <!-- 上一步 / 下一步 -->
+    <view class="nav-row">
+        <view class="nav-btn {{step === 1 ? 'dis' : ''}}" bindtap="prevStep">← 上一步</view>
+        <view class="nav-btn primary {{step === 4 ? 'dis' : ''}}" bindtap="nextStep">下一步 →</view>
+    </view>
+</view>

@@ -1,0 +1,15 @@
+# 依赖目录（可用 npm install 重新生成）
+node_modules/
+
+# WorkBuddy 本地与应用卡数据（非源码，队友无需）
+.workbuddy/
+*.genie
+
+# 系统生成文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 临时文件
+*.tmp
+*.log

@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@tencent-ai/workbuddy-cloud-sdk": "^0.1.4-dev.5fb1ada.202612071131"
+  }
+}

@@ -1,0 +1,29 @@
+<view class="page">
+    <view class="me-card">
+        <text class="me-hello">你好，旅行者</text>
+        <text class="me-sub">我的同行号：{{code}}</text>
+    </view>
+
+    <view class="menu-card">
+        <view class="m-item" bindtap="go" data-url="/pages/inspiration/inspiration">
+            <text class="m-ico">💡</text><text class="m-txt">灵感归集</text><text class="m-arrow">›</text>
+        </view>
+        <view class="m-item" bindtap="go" data-url="/pages/history/history">
+            <text class="m-ico">🗂</text><text class="m-txt">历史计划记录</text><text class="m-arrow">›</text>
+        </view>
+        <view class="m-item" bindtap="go" data-url="/pages/ai/ai">
+            <text class="m-ico">✨</text><text class="m-txt">AI 工作台（理解 · 生成 · 提醒 · 确认）</text><text class="m-arrow">›</text>
+        </view>
+        <view class="m-item" bindtap="go" data-url="/pages/about/about">
+            <text class="m-ico">📖</text><text class="m-txt">作品说明（三层架构 · 技术路线）</text><text class="m-arrow">›</text>
+        </view>
+    </view>
+
+    <view class="menu-card">
+        <view class="m-item danger" bindtap="signOut">
+            <text class="m-ico">⏏</text><text class="m-txt">退出登录</text><text class="m-arrow">›</text>
+        </view>
+    </view>
+
+    <text class="ver">同行旅行助手 · 与网页版功能同步移植</text>
+</view>

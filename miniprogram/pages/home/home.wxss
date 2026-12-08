@@ -1,0 +1,243 @@
+.page {
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 24rpx 32rpx 64rpx;
+}
+
+.trip-switch {
+    display: flex;
+    margin-bottom: 20rpx;
+}
+
+.trip-pill {
+    padding: 12rpx 28rpx;
+    margin-right: 16rpx;
+    border-radius: 30rpx;
+    background: #ffffff;
+    color: #646a73;
+    font-size: 26rpx;
+}
+
+.trip-pill.on {
+    background: #07c160;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.hero-card {
+    padding: 36rpx;
+    border-radius: 28rpx;
+    background: linear-gradient(135deg, #0e7c66, #07c160);
+    color: #ffffff;
+}
+
+.hero-name {
+    display: block;
+    font-size: 40rpx;
+    font-weight: 700;
+}
+
+.hero-range {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 26rpx;
+    opacity: 0.9;
+}
+
+.hero-tags {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 20rpx;
+}
+
+.hero-tag {
+    padding: 6rpx 20rpx;
+    margin: 0 12rpx 12rpx 0;
+    border: 2rpx solid rgba(255, 255, 255, 0.55);
+    border-radius: 24rpx;
+    font-size: 22rpx;
+}
+
+.row-2 {
+    display: flex;
+    margin-top: 24rpx;
+}
+
+.row-2 .card {
+    flex: 1;
+}
+
+.row-2 .w-card {
+    margin-right: 20rpx;
+}
+
+.card {
+    padding: 28rpx 32rpx;
+    border-radius: 24rpx;
+    background: #ffffff;
+    margin-top: 24rpx;
+}
+
+.card-title {
+    display: block;
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #1f2329;
+}
+
+.w-big {
+    display: block;
+    margin-top: 16rpx;
+    font-size: 30rpx;
+    color: #1f2329;
+}
+
+.w-tip {
+    display: block;
+    margin-top: 10rpx;
+    font-size: 22rpx;
+    color: #646a73;
+    line-height: 1.5;
+}
+
+.w-src {
+    display: block;
+    margin-top: 10rpx;
+    font-size: 20rpx;
+    color: #a2a7ae;
+}
+
+.c-ev {
+    display: flex;
+    margin-top: 16rpx;
+}
+
+.c-time {
+    width: 90rpx;
+    color: #07c160;
+    font-size: 26rpx;
+    font-weight: 600;
+}
+
+.c-title {
+    flex: 1;
+    font-size: 26rpx;
+    color: #1f2329;
+}
+
+.today-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.t-left {
+    flex: 1;
+}
+
+.t-num {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 34rpx;
+    font-weight: 700;
+    color: #07c160;
+}
+
+.go-arrow {
+    font-size: 44rpx;
+    color: #c9ced6;
+}
+
+.day-row {
+    display: flex;
+    align-items: center;
+    margin-top: 18rpx;
+}
+
+.day-label {
+    width: 220rpx;
+    font-size: 26rpx;
+    color: #1f2329;
+    font-weight: 600;
+}
+
+.day-wx {
+    flex: 1;
+    font-size: 24rpx;
+    color: #646a73;
+}
+
+.day-count {
+    font-size: 24rpx;
+    color: #8a9099;
+}
+
+.grid {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 24rpx;
+}
+
+.g-item {
+    display: flex;
+    width: calc(50% - 12rpx);
+    align-items: center;
+    margin: 0 24rpx 24rpx 0;
+    padding: 26rpx;
+    box-sizing: border-box;
+    border-radius: 20rpx;
+    background: #ffffff;
+}
+
+.g-item:nth-child(2n) {
+    margin-right: 0;
+}
+
+.g-ico {
+    margin-right: 16rpx;
+    font-size: 34rpx;
+}
+
+.g-txt {
+    font-size: 28rpx;
+    color: #1f2329;
+}
+
+.loop-row {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 20rpx;
+}
+
+.loop-n {
+    display: flex;
+    width: 44rpx;
+    height: 44rpx;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #e8f8ef;
+    color: #07c160;
+    font-size: 24rpx;
+    font-weight: 700;
+    flex: none;
+}
+
+.loop-info {
+    flex: 1;
+    margin-left: 20rpx;
+}
+
+.loop-name {
+    display: block;
+    font-size: 26rpx;
+    color: #1f2329;
+    font-weight: 600;
+}
+
+.loop-desc {
+    display: block;
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    color: #8a9099;
+}

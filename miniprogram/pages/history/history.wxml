@@ -1,0 +1,48 @@
+<view class="page">
+    <!-- 云端真实历史 -->
+    <view class="card">
+        <view class="head-row">
+            <text class="card-title">我的过往安排（云端）</text>
+            <text class="stat">共 {{realTotal}} 条 · 已完成 {{realDone}}</text>
+        </view>
+        <text class="empty" wx:if="{{realGroups.length === 0}}">还没有过去的安排记录</text>
+        <view class="group" wx:for="{{realGroups}}" wx:for-item="g" wx:for-index="g" wx:key="date">
+            <view class="g-date-row">
+                <text class="g-date">{{g.date}}</text>
+                <text class="g-done">{{g.done}}/{{g.items.length}} 完成</text>
+            </view>
+            <view class="r-item" wx:for="{{g.items}}" wx:for-index="i" wx:key="id">
+                <text class="r-check {{item.done ? 'r-check-done' : ''}}"></text>
+                <view class="r-body">
+                    <text class="r-content {{item.done ? 'r-content-done' : ''}}">{{item.content}}</text>
+                    <text class="r-time">{{item.planTime}}</text>
+                </view>
+                <text class="r-del" bindtap="delReal" data-id="{{item.id}}" data-g="{{g}}" data-i="{{i}}">删除</text>
+            </view>
+        </view>
+    </view>
+
+    <!-- 预制演示归档 -->
+    <view class="card">
+        <view class="head-row">
+            <text class="card-title">行程归档（预制演示）</text>
+            <text class="demo-chip">演示数据</text>
+        </view>
+        <view class="arc" wx:for="{{archives}}" wx:key="id">
+            <view class="arc-head" bindtap="toggleArchive" data-id="{{item.id}}">
+                <view class="arc-info">
+                    <text class="arc-name">{{item.name}}</text>
+                    <text class="arc-dates">{{item.dates}} · {{item.members.length}} 人 · 变更 {{item.changes}} 次 · 灵感 {{item.inspirations}} 条</text>
+                </view>
+                <text class="arc-arrow">{{item.open ? '▾' : '▸'}}</text>
+            </view>
+            <view class="arc-body" wx:if="{{item.open}}">
+                <text class="arc-line">{{item.summary}}</text>
+                <view class="arc-hl-row">
+                    <text class="arc-hl" wx:for="{{item.highlights}}" wx:for-item="h" wx:key="*this">{{h}}</text>
+                </view>
+                <text class="arc-fb">复盘：{{item.feedback}}</text>
+            </view>
+        </view>
+    </view>
+</view>

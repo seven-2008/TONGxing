@@ -1,0 +1,80 @@
+<view class="page">
+    <!-- 行程切换 -->
+    <view class="trip-switch">
+        <view
+            wx:for="{{trips}}"
+            wx:key="id"
+            class="trip-pill {{tripId === item.id ? 'on' : ''}}"
+            bindtap="switchTrip"
+            data-id="{{item.id}}"
+        >{{item.name}}</view>
+    </view>
+
+    <block wx:if="{{trip}}">
+        <!-- 行程概览卡 -->
+        <view class="hero-card">
+            <text class="hero-name">{{trip.meta.tripName}}</text>
+            <text class="hero-range">{{trip.meta.dateRange}} · {{trip.meta.members.length}} 人同行</text>
+            <view class="hero-tags">
+                <text class="hero-tag" wx:for="{{trip.meta.members}}" wx:key="*this">{{item}}</text>
+            </view>
+        </view>
+
+        <!-- 天气 + 日历 -->
+        <view class="row-2">
+            <view class="card w-card">
+                <text class="card-title">演示日天气</text>
+                <text class="w-big">{{trip.weather[trip.meta.demoDate].label}} {{trip.weather[trip.meta.demoDate].temp}}</text>
+                <text class="w-tip">{{trip.weather[trip.meta.demoDate].tip}}</text>
+                <text class="w-src">{{trip.weather[trip.meta.demoDate].source}}</text>
+            </view>
+            <view class="card c-card">
+                <text class="card-title">日历事件</text>
+                <view class="c-ev" wx:for="{{trip.calendarEvents}}" wx:key="time">
+                    <text class="c-time">{{item.time}}</text>
+                    <text class="c-title">{{item.title}}</text>
+                </view>
+                <text class="w-src" wx:if="{{trip.calendarEvents.length === 0}}">暂无同步事件</text>
+            </view>
+        </view>
+
+        <!-- 今日安排（真实云端数据） -->
+        <view class="card today-card" bindtap="go" data-url="/pages/index/index">
+            <view class="t-left">
+                <text class="card-title">今日真实安排（云端）</text>
+                <text class="t-num">已完成 {{todayDone}} / {{todayCount}}</text>
+            </view>
+            <text class="go-arrow">›</text>
+        </view>
+
+        <!-- 演示行程天数 -->
+        <view class="card">
+            <text class="card-title">行程天数（演示数据）</text>
+            <view class="day-row" wx:for="{{trip.days}}" wx:key="id">
+                <text class="day-label">{{item.label}} · {{item.weekday}}</text>
+                <text class="day-wx">{{item.weatherText}}</text>
+                <text class="day-count">{{item.count}} 项</text>
+            </view>
+        </view>
+
+        <!-- 快捷入口 -->
+        <view class="grid">
+            <view class="g-item" bindtap="go" data-url="/pages/index/index"><text class="g-ico">📅</text><text class="g-txt">今日计划</text></view>
+            <view class="g-item" bindtap="go" data-url="/pages/inspiration/inspiration"><text class="g-ico">💡</text><text class="g-txt">灵感归集</text></view>
+            <view class="g-item" bindtap="go" data-url="/pages/ai/ai"><text class="g-ico">✨</text><text class="g-txt">AI 工作台</text></view>
+            <view class="g-item" bindtap="go" data-url="/pages/history/history"><text class="g-ico">🗂</text><text class="g-txt">历史记录</text></view>
+        </view>
+
+        <!-- 闭环示意 -->
+        <view class="card">
+            <text class="card-title">协作闭环</text>
+            <view class="loop-row" wx:for="{{trip.loopSteps}}" wx:key="name">
+                <text class="loop-n">{{index + 1}}</text>
+                <view class="loop-info">
+                    <text class="loop-name">{{item.name}}</text>
+                    <text class="loop-desc">{{item.desc}}</text>
+                </view>
+            </view>
+        </view>
+    </block>
+</view>

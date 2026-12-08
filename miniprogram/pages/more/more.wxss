@@ -1,0 +1,71 @@
+.page {
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 24rpx 32rpx 64rpx;
+}
+
+.me-card {
+    padding: 36rpx;
+    border-radius: 28rpx;
+    background: linear-gradient(135deg, #0e7c66, #07c160);
+    color: #ffffff;
+}
+
+.me-hello {
+    display: block;
+    font-size: 38rpx;
+    font-weight: 700;
+}
+
+.me-sub {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 26rpx;
+    opacity: 0.9;
+}
+
+.menu-card {
+    margin-top: 24rpx;
+    border-radius: 24rpx;
+    background: #ffffff;
+    overflow: hidden;
+}
+
+.m-item {
+    display: flex;
+    align-items: center;
+    padding: 32rpx;
+    border-bottom: 2rpx solid #f2f3f5;
+}
+
+.m-item:last-child {
+    border-bottom: none;
+}
+
+.m-ico {
+    margin-right: 20rpx;
+    font-size: 32rpx;
+}
+
+.m-txt {
+    flex: 1;
+    font-size: 28rpx;
+    color: #1f2329;
+}
+
+.m-item.danger .m-txt {
+    color: #d93026;
+}
+
+.m-arrow {
+    font-size: 36rpx;
+    color: #c9ced6;
+}
+
+.ver {
+    display: block;
+    margin-top: 32rpx;
+    text-align: center;
+    font-size: 22rpx;
+    color: #a2a7ae;
+}

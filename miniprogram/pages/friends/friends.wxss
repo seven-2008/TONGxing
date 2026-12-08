@@ -1,0 +1,265 @@
+.page {
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 32rpx;
+}
+
+.fx-card {
+    margin-bottom: 24rpx;
+    padding: 28rpx 32rpx;
+    border-radius: 24rpx;
+    background: #ffffff;
+}
+
+/* ---------- 我的同行号 ---------- */
+.fx-me {
+    background: linear-gradient(135deg, #0e7c66, #07c160);
+    color: #ffffff;
+}
+
+.fx-me-row {
+    display: flex;
+    align-items: center;
+}
+
+.fx-me-info {
+    flex: 1;
+    margin-left: 24rpx;
+}
+
+.fx-me-label {
+    display: block;
+    font-size: 24rpx;
+    opacity: 0.85;
+}
+
+.fx-code {
+    display: block;
+    margin-top: 6rpx;
+    font-size: 44rpx;
+    font-weight: 700;
+    letter-spacing: 2rpx;
+}
+
+.fx-me-name {
+    display: block;
+    margin-top: 6rpx;
+    font-size: 24rpx;
+    opacity: 0.85;
+}
+
+.fx-copy {
+    padding: 12rpx 28rpx;
+    border: 2rpx solid rgba(255, 255, 255, 0.6);
+    border-radius: 30rpx;
+    font-size: 26rpx;
+}
+
+.fx-tip {
+    display: block;
+    margin-top: 20rpx;
+    font-size: 22rpx;
+    line-height: 1.6;
+    opacity: 0.9;
+}
+
+/* ---------- 通用行 ---------- */
+.fx-h3 {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #1f2329;
+}
+
+.fx-h3-row {
+    display: flex;
+    align-items: center;
+}
+
+.fx-h3-row .fx-chip,
+.fx-h3-row .fx-refresh {
+    margin-left: 16rpx;
+}
+
+.fx-refresh {
+    margin-left: auto !important;
+    color: #07c160;
+    font-size: 26rpx;
+}
+
+.fx-row {
+    display: flex;
+    align-items: center;
+    margin-top: 24rpx;
+}
+
+.fx-row.slim {
+    margin-top: 16rpx;
+}
+
+.fx-av {
+    flex: none;
+    display: flex;
+    width: 72rpx;
+    height: 72rpx;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #e8f8ef;
+    font-size: 32rpx;
+}
+
+.fx-av.ghost {
+    background: #f2f3f5;
+    color: #646a73;
+    font-size: 26rpx;
+}
+
+.fx-av.big {
+    width: 96rpx;
+    height: 96rpx;
+    background: rgba(255, 255, 255, 0.2);
+    font-size: 48rpx;
+}
+
+.fx-info {
+    flex: 1;
+    margin: 0 20rpx;
+    overflow: hidden;
+}
+
+.fx-name {
+    display: block;
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #1f2329;
+}
+
+.fx-small {
+    display: block;
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    color: #8a9099;
+}
+
+.fx-ops {
+    display: flex;
+    flex: none;
+}
+
+.fx-btn {
+    margin-left: 12rpx;
+    background: #f2f3f5;
+    color: #1f2329;
+    font-size: 24rpx;
+}
+
+.fx-btn.ok {
+    background: #07c160;
+    color: #ffffff;
+}
+
+.fx-del {
+    flex: none;
+    color: #d93026;
+    font-size: 26rpx;
+}
+
+.fx-chip {
+    padding: 6rpx 18rpx;
+    border-radius: 20rpx;
+    background: #fff4e0;
+    color: #ad6800;
+    font-size: 22rpx;
+}
+
+.fx-chip.gray {
+    background: #f2f3f5;
+    color: #646a73;
+}
+
+.fx-empty {
+    display: block;
+    margin-top: 20rpx;
+    color: #8a9099;
+    font-size: 24rpx;
+    line-height: 1.6;
+}
+
+/* ---------- 添加好友 ---------- */
+.fx-add-row {
+    display: flex;
+    align-items: center;
+    margin-top: 20rpx;
+}
+
+.fx-input {
+    flex: 1;
+    height: 72rpx;
+    padding: 0 20rpx;
+    border-radius: 16rpx;
+    background: #f5f7fa;
+    font-size: 28rpx;
+}
+
+.fx-send-btn {
+    margin-left: 16rpx;
+    background: #07c160;
+    color: #ffffff;
+    font-size: 26rpx;
+}
+
+.fx-msg {
+    display: block;
+    margin-top: 16rpx;
+    color: #d93026;
+    font-size: 24rpx;
+}
+
+.fx-msg-ok {
+    color: #07c160;
+}
+
+.fx-sub {
+    margin-top: 28rpx;
+}
+
+.fx-sub-label {
+    display: block;
+    color: #8a9099;
+    font-size: 22rpx;
+}
+
+/* ---------- 提示与底部 ---------- */
+.fx-note {
+    margin-top: 8rpx;
+    padding: 20rpx 24rpx;
+    border-radius: 16rpx;
+    background: #fff4e0;
+    color: #ad6800;
+    font-size: 24rpx;
+    line-height: 1.5;
+}
+
+.fx-foot-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 8rpx;
+}
+
+.fx-back {
+    padding: 16rpx 40rpx;
+    border-radius: 32rpx;
+    background: #ffffff;
+    color: #07c160;
+    font-size: 28rpx;
+    font-weight: 600;
+}
+
+.fx-foot {
+    display: block;
+    margin: 24rpx 8rpx 0;
+    color: #a2a7ae;
+    font-size: 20rpx;
+    line-height: 1.6;
+    text-align: center;
+}

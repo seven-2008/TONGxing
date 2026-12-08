@@ -1,0 +1,61 @@
+<view class="page">
+    <view class="trip-switch">
+        <view class="pill {{tripId === 'hz' ? 'on' : ''}}" bindtap="switchTrip" data-id="hz">杭州</view>
+        <view class="pill {{tripId === 'cd' ? 'on' : ''}}" bindtap="switchTrip" data-id="cd">成都</view>
+    </view>
+
+    <view class="note">只接收你逐条主动分享的内容；图片需主动授权选取，不扫描相册。以下为「{{trip.meta.tripName}}」的灵感清单。</view>
+
+    <!-- 分享输入 -->
+    <view class="card">
+        <text class="card-title">分享一条灵感</text>
+        <textarea
+            class="draft"
+            value="{{draft}}"
+            placeholder="如：想吃一顿正经杭帮菜，别去景区门口的游客店"
+            bindinput="onDraft"
+            maxlength="200"
+            auto-height
+        ></textarea>
+        <button class="parse-btn" size="mini" bindtap="parseDraft" loading="{{parsing}}" disabled="{{parsing}}">
+            {{parsing ? '解析中…' : '收录并 AI 解析（预制演示）'}}
+        </button>
+        <text class="msg" wx:if="{{msg}}">{{msg}}</text>
+        <text class="tiny" wx:if="{{customCount > 0}}">本机已补充 {{customCount}} 条灵感，仅保存在本设备</text>
+    </view>
+
+    <!-- 灵感清单 -->
+    <view class="card">
+        <text class="card-title">灵感清单（{{items.length}}）</text>
+        <view class="insp" wx:for="{{items}}" wx:key="id">
+            <view class="insp-row">
+                <text class="insp-tag {{item.type}}">{{item.typeName}}</text>
+                <text class="insp-del" wx:if="{{item.from === '我 · 手动分享'}}" bindtap="removeCustom" data-id="{{item.id}}">删除</text>
+            </view>
+            <text class="insp-text">{{item.text}}</text>
+            <view class="insp-meta-row">
+                <text class="insp-meta">{{item.from}} · {{item.time}}</text>
+                <text class="insp-status">{{item.status}}</text>
+            </view>
+        </view>
+    </view>
+
+    <!-- 抽取结果 -->
+    <view class="card">
+        <text class="card-title">AI 抽取结果（可核查 · 可修正）</text>
+        <view class="ext" wx:for="{{trip.extracted}}" wx:key="key">
+            <text class="ext-key">{{item.key}}</text>
+            <text class="ext-val">{{item.value}}</text>
+            <view class="conf-bar"><view class="conf-in" style="width: {{item.conf * 100}}%"></view></view>
+            <text class="ext-conf">{{item.from}} · 置信度 {{item.conf}}</text>
+        </view>
+    </view>
+
+    <view class="card">
+        <text class="card-title">多人偏好</text>
+        <view class="pref-row">
+            <text class="pref" wx:for="{{trip.preferences}}" wx:key="*this">{{item}}</text>
+        </view>
+        <button class="next-btn" size="mini" bindtap="goAi">去 AI 工作台生成行程 →</button>
+    </view>
+</view>

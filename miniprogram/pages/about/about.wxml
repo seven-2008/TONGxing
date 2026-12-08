@@ -1,0 +1,64 @@
+<view class="page">
+    <view class="tabs">
+        <view class="tab {{tab === 'arch' ? 'on' : ''}}" bindtap="setTab" data-tab="arch">三层架构</view>
+        <view class="tab {{tab === 'tech' ? 'on' : ''}}" bindtap="setTab" data-tab="tech">技术路线</view>
+    </view>
+
+    <!-- 三层架构 -->
+    <block wx:if="{{tab === 'arch'}}">
+        <view class="card layer" wx:for="{{layers}}" wx:key="num">
+            <view class="layer-head">
+                <text class="layer-num">{{item.num}}</text>
+                <text class="layer-tag {{item.tagClass}}">{{item.tag}}</text>
+            </view>
+            <text class="layer-title">{{item.title}}</text>
+            <text class="layer-desc">{{item.desc}}</text>
+            <view class="entry" wx:for="{{item.entries}}" wx:for-item="en" wx:key="title">
+                <text class="entry-title">{{en.title}}</text>
+                <text class="entry-desc">{{en.desc}}</text>
+            </view>
+        </view>
+        <view class="card">
+            <text class="card-title">协作闭环</text>
+            <view class="loop-row" wx:for="{{loopSteps}}" wx:key="name">
+                <text class="loop-n">{{index + 1}}</text>
+                <view class="loop-info">
+                    <text class="loop-name">{{item.name}}</text>
+                    <text class="loop-desc">{{item.desc}}</text>
+                </view>
+            </view>
+        </view>
+    </block>
+
+    <!-- 技术路线 -->
+    <block wx:if="{{tab === 'tech'}}">
+        <view class="card" wx:for="{{techRoutes}}" wx:key="index">
+            <text class="rt-index">{{item.index}}</text>
+            <text class="rt-title">{{item.title}} · {{item.sub}}</text>
+            <view class="rt-item" wx:for="{{item.items}}" wx:for-item="line" wx:key="*this">
+                <text class="rt-dot">·</text>
+                <text class="rt-line">{{line}}</text>
+            </view>
+        </view>
+        <view class="card">
+            <text class="card-title">三类 Prompt（AI 实测链路）</text>
+            <view class="prompt" wx:for="{{prompts}}" wx:key="title">
+                <text class="prompt-title">{{item.title}}</text>
+                <text class="prompt-body">{{item.body}}</text>
+            </view>
+        </view>
+        <view class="card">
+            <text class="card-title">数据来源对照表</text>
+            <view class="st-row st-head">
+                <text class="st-item">数据项</text>
+                <text class="st-src">来源</text>
+                <text class="st-type">类型</text>
+            </view>
+            <view class="st-row" wx:for="{{sourceTable}}" wx:key="item">
+                <text class="st-item">{{item.item}}</text>
+                <text class="st-src">{{item.source}}</text>
+                <text class="st-type {{item.real ? 'real' : 'fake'}}">{{item.type}}</text>
+            </view>
+        </view>
+    </block>
+</view>

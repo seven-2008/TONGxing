@@ -1,0 +1,54 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/index/index",
+    "pages/friends/friends",
+    "pages/more/more",
+    "pages/inspiration/inspiration",
+    "pages/history/history",
+    "pages/ai/ai",
+    "pages/about/about"
+  ],
+  "window": {
+    "navigationBarTitleText": "同行旅行助手",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f7fa",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#9aa0a8",
+    "selectedColor": "#07c160",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/home",
+        "text": "首页",
+        "iconPath": "icons/tab-home.png",
+        "selectedIconPath": "icons/tab-home-on.png"
+      },
+      {
+        "pagePath": "pages/index/index",
+        "text": "今日",
+        "iconPath": "icons/tab-today.png",
+        "selectedIconPath": "icons/tab-today-on.png"
+      },
+      {
+        "pagePath": "pages/friends/friends",
+        "text": "好友",
+        "iconPath": "icons/tab-friends.png",
+        "selectedIconPath": "icons/tab-friends-on.png"
+      },
+      {
+        "pagePath": "pages/more/more",
+        "text": "更多",
+        "iconPath": "icons/tab-more.png",
+        "selectedIconPath": "icons/tab-more-on.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

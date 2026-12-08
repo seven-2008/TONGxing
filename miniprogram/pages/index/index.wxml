@@ -1,0 +1,113 @@
+<view class="page">
+    <!-- 状态一：会话检查中 -->
+    <view class="center-card" wx:if="{{authState === 'checking'}}">
+        <view class="spinner"></view>
+        <text class="state-text">正在进入…</text>
+    </view>
+
+    <!-- 状态二：未登录 → 微信一键授权 -->
+    <view class="login-wrap" wx:elif="{{authState === 'signed-out'}}">
+        <view class="login-hero">
+            <view class="logo-dot">同</view>
+            <text class="login-title">同行旅行助手</text>
+            <text class="login-sub">和同行的人，把旅行安排好</text>
+        </view>
+        <button class="auth-wechat-btn" bindtap="onWechatLogin" loading="{{loggingIn}}" disabled="{{loggingIn}}">
+            {{loggingIn ? '正在登录…' : '微信一键授权登录'}}
+        </button>
+        <text class="login-tip">无需账号密码，授权即用；安排保存在云端，换手机不丢</text>
+        <text class="login-error" wx:if="{{loginError}}">{{loginError}}</text>
+    </view>
+
+    <!-- 状态三：已登录 → 今日计划 -->
+    <view class="main-wrap" wx:else>
+        <view class="head-card">
+            <view class="head-left">
+                <text class="hello">你好，旅行者</text>
+                <text class="hello-sub">今日安排（{{plans.length}}） · 全部 {{allTotal}} 条已完成 {{allDone}}</text>
+            </view>
+            <view class="head-actions">
+                <view class="signout" bindtap="goFriends">同行好友{{incomingCount > 0 ? '（' + incomingCount + '）' : ''}}</view>
+                <view class="signout" bindtap="signOut">退出</view>
+            </view>
+        </view>
+
+        <!-- 视图切换 -->
+        <view class="mode-tabs">
+            <view class="mode-tab {{viewMode === 'today' ? 'on' : ''}}" bindtap="setViewMode" data-mode="today">今天</view>
+            <view class="mode-tab {{viewMode === 'all' ? 'on' : ''}}" bindtap="setViewMode" data-mode="all">全部日期</view>
+        </view>
+
+        <view class="add-card">
+            <input
+                class="add-input"
+                value="{{formContent}}"
+                placeholder="安排内容，如：西湖断桥散步"
+                bindinput="onContentInput"
+                confirm-type="done"
+            />
+            <view class="add-row">
+                <picker mode="time" value="{{formTime}}" bindchange="onTimeChange">
+                    <view class="add-picker">🕐 {{formTime}}</view>
+                </picker>
+                <picker mode="date" value="{{formDate}}" bindchange="onDateChange">
+                    <view class="add-picker">📅 {{formDate}}</view>
+                </picker>
+                <button class="add-btn" size="mini" bindtap="addPlan" loading="{{saving}}" disabled="{{saving}}">保存</button>
+            </view>
+            <text class="add-msg {{savingMsg === '已保存' ? 'add-msg-ok' : ''}}" wx:if="{{savingMsg}}">{{savingMsg}}</text>
+        </view>
+
+        <block wx:if="{{viewMode === 'today'}}">
+            <view class="list-card" wx:if="{{loadingList}}">
+                <text class="list-empty">加载中…</text>
+            </view>
+            <view class="list-card" wx:elif="{{listError}}">
+                <text class="list-error">{{listError}}</text>
+                <button class="retry-btn" size="mini" bindtap="loadPlans">重试</button>
+            </view>
+            <view class="list-card" wx:elif="{{plans.length === 0}}">
+                <text class="list-empty">今天还没有安排，添加一条吧</text>
+            </view>
+            <block wx:else>
+                <view class="plan-item" wx:for="{{plans}}" wx:key="id">
+                    <view class="check {{item.done ? 'check-done' : ''}}" bindtap="toggleDone" data-id="{{item.id}}"></view>
+                    <view class="plan-body" bindtap="editPlan" data-id="{{item.id}}">
+                        <text class="plan-content {{item.done ? 'plan-content-done' : ''}}">{{item.content}}</text>
+                        <text class="plan-meta">{{item.planDate}} {{item.planTime}}</text>
+                    </view>
+                    <view class="plan-del" bindtap="removePlan" data-id="{{item.id}}">删除</view>
+                </view>
+            </block>
+        </block>
+
+        <block wx:else>
+            <view class="list-card" wx:if="{{loadingList}}">
+                <text class="list-empty">加载中…</text>
+            </view>
+            <view class="list-card" wx:elif="{{listError}}">
+                <text class="list-error">{{listError}}</text>
+                <button class="retry-btn" size="mini" bindtap="loadPlans">重试</button>
+            </view>
+            <view class="list-card" wx:elif="{{allGroups.length === 0}}">
+                <text class="list-empty">还没有任何安排</text>
+            </view>
+            <block wx:else>
+                <view class="group" wx:for="{{allGroups}}" wx:for-item="g" wx:key="date">
+                    <view class="g-head">
+                        <text class="g-date {{g.isToday ? 'g-date-today' : ''}}">{{g.date}}{{g.isToday ? ' · 今天' : ''}}{{g.isPast ? ' · 已过期' : ''}}</text>
+                        <text class="g-count">{{g.items.length}} 条</text>
+                    </view>
+                    <view class="plan-item" wx:for="{{g.items}}" wx:key="id">
+                        <view class="check {{item.done ? 'check-done' : ''}}" bindtap="toggleDone" data-id="{{item.id}}"></view>
+                        <view class="plan-body" bindtap="editPlan" data-id="{{item.id}}">
+                            <text class="plan-content {{item.done ? 'plan-content-done' : ''}}">{{item.content}}</text>
+                            <text class="plan-meta">{{item.planTime}}</text>
+                        </view>
+                        <view class="plan-del" bindtap="removePlan" data-id="{{item.id}}">删除</view>
+                    </view>
+                </view>
+            </block>
+        </block>
+    </view>
+</view>

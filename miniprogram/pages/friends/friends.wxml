@@ -1,0 +1,91 @@
+<view class="page">
+    <!-- 我的同行号 -->
+    <view class="fx-card fx-me">
+        <view class="fx-me-row" bindtap="editName">
+            <text class="fx-av big">{{emoji}}</text>
+            <view class="fx-me-info">
+                <text class="fx-me-label">我的同行号</text>
+                <text class="fx-code">{{code}}</text>
+                <text class="fx-me-name">名字：{{name}}（点这里改）</text>
+            </view>
+            <view class="fx-copy" catchtap="copyCode">复制</view>
+        </view>
+        <text class="fx-tip">同行号就是你在同行的身份：发给想一起旅行的人，也用它输入别人的号来加好友。请只把它给认识的人。</text>
+    </view>
+
+    <!-- 添加好友 -->
+    <view class="fx-card">
+        <text class="fx-h3">添加好友</text>
+        <view class="fx-add-row">
+            <input
+                class="fx-input"
+                value="{{inputCode}}"
+                maxlength="9"
+                placeholder="输入对方同行号，如 AB2C-4D5E"
+                bindinput="onCodeInput"
+                confirm-type="done"
+                bindconfirm="sendRequest"
+            />
+            <button class="fx-send-btn" size="mini" bindtap="sendRequest" loading="{{sending}}" disabled="{{sending}}">发送申请</button>
+        </view>
+        <text class="fx-msg {{sendMsg && sendMsg.indexOf('失败') === -1 && sendMsg.indexOf('完整') === -1 && sendMsg.indexOf('自己') === -1 ? 'fx-msg-ok' : ''}}" wx:if="{{sendMsg}}">{{sendMsg}}</text>
+        <view class="fx-sub" wx:if="{{outgoing.length > 0}}">
+            <text class="fx-sub-label">已发出、等待确认的申请</text>
+            <view class="fx-row slim" wx:for="{{outgoing}}" wx:key="id">
+                <text class="fx-av ghost">{{item._avatar}}</text>
+                <view class="fx-info">
+                    <text class="fx-name">{{item.to_code}}</text>
+                    <text class="fx-small">{{item._time}}</text>
+                </view>
+                <text class="fx-chip">等待对方确认</text>
+            </view>
+        </view>
+    </view>
+
+    <!-- 收到的申请 -->
+    <view class="fx-card">
+        <view class="fx-h3-row">
+            <text class="fx-h3">收到的申请</text>
+            <text class="fx-chip" wx:if="{{incoming.length > 0}}">{{incoming.length}}</text>
+        </view>
+        <text class="fx-empty" wx:if="{{incoming.length === 0}}">暂无收到的申请</text>
+        <view class="fx-row" wx:for="{{incoming}}" wx:key="id">
+            <text class="fx-av">{{item._avatar}}</text>
+            <view class="fx-info">
+                <text class="fx-name">{{item.from_name || '旅行者'}}</text>
+                <text class="fx-small">{{item.from_code}} · {{item._time}}</text>
+            </view>
+            <view class="fx-ops">
+                <button class="fx-btn ok" size="mini" bindtap="respondRequest" data-id="{{item.id}}" data-accept="1">同意</button>
+                <button class="fx-btn" size="mini" bindtap="respondRequest" data-id="{{item.id}}" data-accept="0">拒绝</button>
+            </view>
+        </view>
+    </view>
+
+    <!-- 我的好友 -->
+    <view class="fx-card">
+        <view class="fx-h3-row">
+            <text class="fx-h3">我的好友</text>
+            <text class="fx-chip gray">{{friends.length}}</text>
+            <view class="fx-refresh" catchtap="refresh">刷新</view>
+        </view>
+        <text class="fx-empty" wx:if="{{friends.length === 0}}">还没有好友。把你的同行号发给同行的人，或输入对方的同行号，确认后即可互相看到「同行好友」。</text>
+        <view class="fx-row" wx:for="{{friends}}" wx:key="code">
+            <text class="fx-av">{{item._avatar}}</text>
+            <view class="fx-info">
+                <text class="fx-name">{{item.name || '旅行者'}}</text>
+                <text class="fx-small">{{item.code}}{{item._time ? ' · ' + item._time + ' 成为好友' : ''}}</text>
+            </view>
+            <view class="fx-del" catchtap="removeFriend" data-code="{{item.code}}">删除</view>
+        </view>
+    </view>
+
+    <!-- 状态提示 -->
+    <view class="fx-note" wx:if="{{err}}">云端暂时不可用：{{err}}</view>
+    <view class="fx-note" wx:elif="{{reqErr}}">部分数据加载失败：{{reqErr}}</view>
+
+    <view class="fx-foot-row">
+        <view class="fx-back" bindtap="goBack">← 返回今日安排</view>
+    </view>
+    <text class="fx-foot">好友关系与申请记录保存在云端数据库；删除好友会同时断开双方的列表，且不会通知对方。</text>
+</view>
