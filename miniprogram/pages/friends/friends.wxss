@@ -316,6 +316,30 @@
     line-height: 1.5;
 }
 
+/* 「一键自动成为好友」按钮：微信绿强调主操作 */
+.fx-auto-btn {
+    margin: 18rpx 0 0;
+    padding: 6rpx 30rpx;
+    border-radius: 30rpx;
+    background: #07c160;
+    color: #ffffff;
+    font-size: 26rpx;
+    font-weight: 600;
+    line-height: 1.8;
+}
+
+.fx-auto-btn::after {
+    border: none;
+}
+
+.fx-invite-warn {
+    display: block;
+    margin-top: 10rpx;
+    font-size: 20rpx;
+    color: #a0743a;
+    line-height: 1.5;
+}
+
 .fx-share-msg {
     display: block;
     margin-top: 16rpx;

@@ -12,7 +12,7 @@
         </view>
         <text class="fx-tip">同行号就是你在同行的身份：发给想一起旅行的人，也用它输入别人的号来加好友。请只把它给认识的人。</text>
         <view class="fx-share-row">
-            <button class="fx-share-btn" size="mini" open-type="share">分享给微信好友</button>
+            <button class="fx-share-btn" size="mini" open-type="share">邀请微信好友（一键加）</button>
             <view class="fx-share-btn" catchtap="copyInvite">复制邀请文案</view>
         </view>
     </view>
@@ -22,7 +22,14 @@
         <text class="fx-h3">添加好友</text>
         <view class="fx-invite" wx:if="{{inviteCode}}">
             <text class="fx-invite-title">来自 {{inviteFrom}} 的微信邀请</text>
-            <text class="fx-invite-desc">已自动填入对方同行号 {{inviteCode}}，点「发送申请」即可加为同行好友。</text>
+            <block wx:if="{{autoInvite}}">
+                <text class="fx-invite-desc">对方同行号 {{inviteCode}}。点下方按钮，双方立即自动成为好友，无需对方再确认。</text>
+                <button class="fx-auto-btn" size="mini" bindtap="joinByInvite" loading="{{joining}}" disabled="{{joining}}">一键成为好友</button>
+                <text class="fx-invite-warn">请勿把邀请卡片转发到群或给不认识的人，避免误加陌生人。</text>
+            </block>
+            <block wx:else>
+                <text class="fx-invite-desc">已自动填入对方同行号 {{inviteCode}}，点「发送申请」即可加为同行好友。</text>
+            </block>
         </view>
         <view class="fx-add-row">
             <input
@@ -100,5 +107,5 @@
     <view class="fx-foot-row">
         <view class="fx-back" bindtap="goBack">← 返回今日安排</view>
     </view>
-    <text class="fx-foot">好友关系与申请记录保存在云端数据库；删除好友会同时断开双方的列表，且不会通知对方。微信不开放好友列表接口，分享与清单均由你主动发起，不会读取通讯录。</text>
+    <text class="fx-foot">微信不开放好友列表 / 通讯录接口，无法把全部微信好友自动同步进来；只有点开你主动分享的邀请卡片并确认的人，才会自动成为同行好友。请勿把邀请卡片转发给不认识的人。好友关系保存在云端，删除会同时断开双方列表且不通知对方。</text>
 </view>

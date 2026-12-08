@@ -112,6 +112,33 @@ async function removeFriend(meCode, peerCode) {
     return rpc('tx_friend_remove', { p_me_code: meCode, p_peer_code: peerCode });
 }
 
+/**
+ * 接受微信分享邀请：一次 RPC 让双方直接成为好友，无需对方再点「同意」。
+ *
+ * 依赖数据库函数 tx_friend_join_by_invite（第 8 个 SECURITY DEFINER 函数）：
+ *   - 校验邀请人已建档、禁止自己加自己；
+ *   - 我方首次使用时自动建档；
+ *   - 清理双方残留的 pending 申请后写入双向好友关系；
+ *   - 幂等：重复调用只返回「你们已经是好友了」。
+ *
+ * 调用前先 syncProfile，保证对方好友列表里显示的是我的最新昵称。
+ * 返回值与 rpc() 一致：{ data, error }，data 为 text 提示语。
+ *
+ * @param {string} inviterCode 分享者同行号（来自分享卡片 query.invite）
+ */
+async function acceptInvite(inviterCode) {
+    const me = ensureIdentity();
+    const pErr = await syncProfile(me);
+    if (pErr) {
+        return { data: null, error: pErr };
+    }
+    return rpc('tx_friend_join_by_invite', {
+        p_me_code: me.code,
+        p_me_name: me.name,
+        p_inviter_code: inviterCode,
+    });
+}
+
 module.exports = {
     FX_KEY,
     ensureIdentity,
@@ -119,6 +146,7 @@ module.exports = {
     normalizeCode,
     loadAll,
     sendRequest,
+    acceptInvite,
     respond,
     removeFriend,
 };
