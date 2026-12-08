@@ -14,6 +14,14 @@
 
 ---
 
+## [2026-12-08] 初始化 Git 仓库（代码协作） — 全体
+
+- **改动**：本地初始化 Git 仓库（分支 `main`），提交身份 `seven-2008`；新增 `.gitignore`（排除 node_modules / .workbuddy / *.genie / 系统临时文件）；两次提交 `ff1b9c4`（84 文件完整源码）、`38592a2`（Git 协作流程文档）。新增 `Git协作流程.md`（建仓/克隆/分支/提交/PR/合并完整命令 + 角色-目录对照表）。
+- **原因**：用户选定 Git 方案替代 OneDrive 共享，作为 AI 产物导入的代码协作通道。
+- **影响**：项目现具备本地版本管理；远程仓库待建（GitHub 连接器无权建仓，403，重新授权无效——属集成应用权限范围限制）。
+- **验证**：`git log` 两次提交正常，84 文件入库，`.gitignore` 生效（node_modules 等被忽略）；`node --check` 此前全通过。
+- **待办**：用户网页建私有空仓库后，配置 remote 并 `git push -u origin main`；GitHub 邀请队友为 Collaborator。
+
 ## [2026-12-08] 新增 OneDrive 共享与导入清单 — 全体
 
 - **改动**：新增本地 `OneDrive共享与导入清单.md`，上传团队空间「项目文档」文件夹（`https://www.workbuddy.cn/space/d/cn7eQjKShp7cSzfYK3az7u`）。含三部分：负责人配置共享（邀请队友为可编辑）、队友导入 AI 产物的交付/导入/合并清单、常见问题与角色-目录对照表。
