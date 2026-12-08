@@ -14,6 +14,15 @@
 
 ---
 
+## [2026-12-08] 推送源码到 GitHub 远程仓库 — 全体
+
+- **改动**：关联远程 `origin = https://github.com/seven-2008/TONGxing.git`，将本地 `main` 分支（含初始化 4 次提交 + 文档修正 1 次 + 合并提交 1 次）推送到远程。推送前修正 `队友协作说明.md` 中被格式化破坏的排版（`AI 理*解工作台` / `****前端…****`）。合并 GitHub 自动生成的初始提交 `88237dc`，README 冲突保留本地完整版。
+- **原因**：用户提供已建好的 GitHub 仓库地址，要求把源码上传作为团队协作中枢。
+- **影响**：远程仓库现含全部 85 个文件（网页版 + 小程序 + 协作文档），与本地一致；本地 `main` 已跟踪 `origin/main`，后续 `git pull` / `git push` 可直接同步。
+- **验证**：`git ls-tree -r --name-only origin/main | wc -l` = 85 = 本地 `git ls-files`；`git status --short --branch` 显示 `## main...origin/main`（干净、已同步）；GitHub 连接器读取根目录确认文件齐全；远程 README 为完整项目文档。
+- **环境备注**：本机 `HTTP(S)_PROXY`(127.0.0.1:49552) 对 github.com 返回 502，通过 `env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy git push` 清除代理后成功；直连 `curl --noproxy '*' https://github.com/` 返回 200。
+- **待办**：在 GitHub 网页将队友添加为 Collaborator；队友克隆后按 `Git协作流程.md` 认领分支开发。
+
 ## [2026-12-08] 初始化 Git 仓库（代码协作） — 全体
 
 - **改动**：本地初始化 Git 仓库（分支 `main`），提交身份 `seven-2008`；新增 `.gitignore`（排除 node_modules / .workbuddy / *.genie / 系统临时文件）；两次提交 `ff1b9c4`（84 文件完整源码）、`38592a2`（Git 协作流程文档）。新增 `Git协作流程.md`（建仓/克隆/分支/提交/PR/合并完整命令 + 角色-目录对照表）。
