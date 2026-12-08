@@ -1,28 +1,36 @@
 # 同行旅行助手 · Git 协作流程
 
 > 目标：队友各自用 AI 完成功能，通过 Git 分支提交，负责人合并后统一发布。
-> 仓库地址：`https://github.com/seven-2008/tongxing-travel-assistant`（私有）
-> 版本：v1.0 ｜ 更新：2026-12-08 ｜ 维护：项目负责人
+> 仓库地址：`https://github.com/seven-2008/TONGxing.git`
+> 版本：v1.1 ｜ 更新：2026-12-08 ｜ 维护：项目负责人
 
 ---
 
-## 一、当前状态
+## 一、当前状态与开发落点
 
-- 本地 Git 仓库**已初始化并完成首次提交**（84 个文件，提交 `ff1b9c4`），分支 `main`。
-- 远程仓库待负责人网页创建（见下方说明），创建后即可推送。
+- 本地 Git 仓库与 GitHub 远程仓库 `seven-2008/TONGxing` 已打通，`main` 跟踪 `origin/main`，工作区干净。
+- 远程 `main` 最新提交 `0f42b37`，共 **85 个文件**，与本地逐字节一致。
 - `.gitignore` 已排除：`node_modules/`、`.workbuddy/`、`*.genie`、系统临时文件——队友无需提交这些。
 
+### 后续开发放哪里（结论）
+
+**全部放在本项目里**：本地工作副本固定为 `D:/OneDrive/Desktop/大赛软件`，代码通过唯一远程仓库 `seven-2008/TONGxing` 同步。不另建目录、不另开仓库、不在云端资料库放源码副本。
+
+- **技术约束**：线上部署依赖现有文件路径，目录不可移动；角色分工靠文档映射实现，不物理搬移运行文件。
+- **协作约束**：`main` 已是唯一基准，另起仓库会产生分叉，队友拉取不到彼此的改动。
+- **文档边界**：云端资料库只放说明类文档（README / CHANGELOG / 分工说明 / 验证步骤），不放源码，避免两份代码不同步。
+- **云端资源边界**：云表、RLS 与 SECURITY DEFINER 函数不是文件，变更须以 `.sql` 交付并在 `CHANGELOG.md` 登记（见第六节对照表）。
+
 ---
 
-## 二、负责人：推送本地代码（建仓后做一次）
+## 二、负责人：仓库已就绪（仅剩邀请队友）
 
-1. 在 `github.com` 网页新建**私有空仓库**，名字 `tongxing-travel-assistant`，**三个初始化勾选框都不勾**（不要 README / .gitignore / license）。
-2. 建好后，把仓库地址发给助手，由助手执行：
+1. 仓库已由负责人网页建好并完成推送（`git remote add origin` + `git push -u origin main` 已执行，初始提交已合并）。
+2. **待办**：在 GitHub 仓库 Settings → Collaborators 邀请队友账号（需队友的 GitHub 用户名），队友才能推送分支。
+3. **本机环境注意**：系统代理 `127.0.0.1:49552` 对 github.com 返回 502。若 `git pull` / `git push` 报 `CONNECT tunnel failed`，清除代理后重试：
    ```
-   git remote add origin <仓库地址>
-   git push -u origin main
+   env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy git push origin main
    ```
-3. 在 GitHub 仓库设置 → Collaborators 里邀请队友账号（需队友的 GitHub 用户名）。
 
 ---
 
@@ -31,8 +39,8 @@
 ### 第 1 步：克隆仓库（首次）
 
 ```
-git clone <仓库地址>
-cd tongxing-travel-assistant
+git clone https://github.com/seven-2008/TONGxing.git
+cd TONGxing
 ```
 
 ### 第 2 步：建自己的分支（每次新功能）
