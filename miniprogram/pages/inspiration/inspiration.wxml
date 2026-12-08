@@ -24,13 +24,50 @@
         <text class="tiny" wx:if="{{customCount > 0}}">本机已补充 {{customCount}} 条灵感，仅保存在本设备</text>
     </view>
 
+    <!-- 智能识别图片：主动授权选图 + 可修正的识别结果 -->
+    <view class="card">
+        <text class="card-title">智能识别图片</text>
+        <text class="recog-hint">只读取你主动选中的图片，不扫描相册；识别结果可核查、可修正后再收录。</text>
+
+        <view class="img-strip" wx:if="{{imagePaths.length > 0}}">
+            <view class="img-thumb" wx:for="{{imagePaths}}" wx:key="*this">
+                <image class="img-preview" src="{{item}}" mode="aspectFill"></image>
+                <text class="img-del" bindtap="removeImage" data-index="{{index}}">×</text>
+            </view>
+        </view>
+
+        <view class="recog-btn-row">
+            <button class="recog-btn" size="mini" bindtap="chooseImage" disabled="{{recognizing}}">选取图片</button>
+            <button class="recog-btn primary" size="mini" bindtap="recognizeImages" loading="{{recognizing}}" disabled="{{recognizing}}">AI 识别并提取要点</button>
+        </view>
+        <text class="recog-msg" wx:if="{{recogMsg}}">{{recogMsg}}</text>
+
+        <block wx:if="{{recogReady}}">
+            <view class="recog-form">
+                <text class="recog-label">标题</text>
+                <input class="recog-input" value="{{recogTitle}}" data-field="recogTitle" bindinput="onRecogField" maxlength="30" placeholder="识别出的标题"></input>
+                <text class="recog-label">地点</text>
+                <input class="recog-input" value="{{recogPlace}}" data-field="recogPlace" bindinput="onRecogField" maxlength="50" placeholder="地点（可留空）"></input>
+                <text class="recog-label">标签</text>
+                <input class="recog-input" value="{{recogTags}}" data-field="recogTags" bindinput="onRecogField" maxlength="40" placeholder="多个标签用、分隔"></input>
+                <text class="recog-label">描述</text>
+                <textarea class="recog-textarea" value="{{recogText}}" data-field="recogText" bindinput="onRecogField" maxlength="200" auto-height placeholder="识别出的要点"></textarea>
+                <text class="recog-source">{{recogSource === 'ai' ? '来源：云端 AI 视觉识别' : '来源：本地预制解析'}}</text>
+                <view class="recog-btn-row">
+                    <button class="recog-btn primary" size="mini" bindtap="saveRecognition">收录为灵感</button>
+                    <button class="recog-btn" size="mini" bindtap="clearRecognition">取消</button>
+                </view>
+            </view>
+        </block>
+    </view>
+
     <!-- 灵感清单 -->
     <view class="card">
         <text class="card-title">灵感清单（{{items.length}}）</text>
         <view class="insp" wx:for="{{items}}" wx:key="id">
             <view class="insp-row">
                 <text class="insp-tag {{item.type}}">{{item.typeName}}</text>
-                <text class="insp-del" wx:if="{{item.from === '我 · 手动分享'}}" bindtap="removeCustom" data-id="{{item.id}}">删除</text>
+                <text class="insp-del" wx:if="{{item.custom}}" bindtap="removeCustom" data-id="{{item.id}}">删除</text>
             </view>
             <text class="insp-text">{{item.text}}</text>
             <view class="insp-meta-row">

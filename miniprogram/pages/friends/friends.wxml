@@ -11,11 +11,19 @@
             <view class="fx-copy" catchtap="copyCode">复制</view>
         </view>
         <text class="fx-tip">同行号就是你在同行的身份：发给想一起旅行的人，也用它输入别人的号来加好友。请只把它给认识的人。</text>
+        <view class="fx-share-row">
+            <button class="fx-share-btn" size="mini" open-type="share">分享给微信好友</button>
+            <view class="fx-share-btn" catchtap="copyInvite">复制邀请文案</view>
+        </view>
     </view>
 
     <!-- 添加好友 -->
     <view class="fx-card">
         <text class="fx-h3">添加好友</text>
+        <view class="fx-invite" wx:if="{{inviteCode}}">
+            <text class="fx-invite-title">来自 {{inviteFrom}} 的微信邀请</text>
+            <text class="fx-invite-desc">已自动填入对方同行号 {{inviteCode}}，点「发送申请」即可加为同行好友。</text>
+        </view>
         <view class="fx-add-row">
             <input
                 class="fx-input"
@@ -78,14 +86,19 @@
             </view>
             <view class="fx-del" catchtap="removeFriend" data-code="{{item.code}}">删除</view>
         </view>
+        <view class="fx-share-row" wx:if="{{friends.length > 0}}">
+            <view class="fx-share-link" catchtap="shareFriendList">生成同行清单（可发给微信好友）</view>
+        </view>
     </view>
 
     <!-- 状态提示 -->
     <view class="fx-note" wx:if="{{err}}">云端暂时不可用：{{err}}</view>
     <view class="fx-note" wx:elif="{{reqErr}}">部分数据加载失败：{{reqErr}}</view>
 
+    <text class="fx-share-msg" wx:if="{{shareMsg}}">{{shareMsg}}</text>
+
     <view class="fx-foot-row">
         <view class="fx-back" bindtap="goBack">← 返回今日安排</view>
     </view>
-    <text class="fx-foot">好友关系与申请记录保存在云端数据库；删除好友会同时断开双方的列表，且不会通知对方。</text>
+    <text class="fx-foot">好友关系与申请记录保存在云端数据库；删除好友会同时断开双方的列表，且不会通知对方。微信不开放好友列表接口，分享与清单均由你主动发起，不会读取通讯录。</text>
 </view>
