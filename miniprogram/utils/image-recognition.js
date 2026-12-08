@@ -108,8 +108,17 @@ function compress(src) {
     });
 }
 
-/** 从临时文件路径推断 MIME，OpenAI 兼容接口要求 data URI 带正确类型 */
-function guessMime(path) {
+/**
+ * 判定图片 MIME：优先看 base64 文件头（小程序临时路径常常没有扩展名），
+ * 头部特征不明显时再回退到路径后缀。data URI 必须带正确类型，否则模型侧可能解码失败。
+ */
+function guessMime(path, base64) {
+    const head = String(base64 || '').slice(0, 16);
+    if (head.indexOf('/9j/') === 0) return 'image/jpeg';   // JPEG: FF D8 FF
+    if (head.indexOf('iVBOR') === 0) return 'image/png';   // PNG: 89 50 4E 47
+    if (head.indexOf('R0lG') === 0) return 'image/gif';    // GIF: GIF8
+    if (head.indexOf('UklG') === 0) return 'image/webp';   // RIFF 容器（webp）
+
     const p = String(path || '').toLowerCase();
     if (p.indexOf('.png') >= 0) return 'image/png';
     if (p.indexOf('.webp') >= 0) return 'image/webp';
@@ -125,7 +134,7 @@ async function toDataUrl(path) {
     const compressed = await compress(path);
     const fs = wx.getFileSystemManager();
     const base64 = fs.readFileSync(compressed, 'base64');
-    return `data:${guessMime(compressed)};base64,${base64}`;
+    return `data:${guessMime(compressed, base64)};base64,${base64}`;
 }
 
 /** 组装一次视觉识别请求：system + user(text + 若干 image_url) */
