@@ -1,0 +1,66 @@
+<view class="page">
+    <view class="hero">
+        <text class="hero-t">行程时间轴 · 变化应对</text>
+        <text class="hero-s">已确定变化自动同步到对应时间，显示红字警告与备选动作</text>
+    </view>
+
+    <view class="btn-primary" bindtap="toggleForm">{{showForm ? '收起表单' : '+ 记录一个变化'}}</view>
+
+    <view class="card form-card" wx:if="{{showForm}}">
+        <text class="card-title">变化类型</text>
+        <picker mode="selector" range="{{types}}" value="{{typeIndex}}" bindchange="pickType">
+            <view class="pick">{{types[typeIndex]}}</view>
+        </picker>
+        <text class="card-title">影响说明</text>
+        <input class="inp" value="{{formImpact}}" bindinput="onImpact" placeholder="例：降雨影响 14:00 环湖骑行" />
+        <text class="card-title">备选动作</text>
+        <input class="inp" value="{{formBackup}}" bindinput="onBackup" placeholder="例：改为室内茶席" />
+        <view class="two-col">
+            <view>
+                <text class="card-title">对应 Day</text>
+                <input class="inp" value="{{formDay}}" bindinput="onDay" placeholder="Day 2" />
+            </view>
+            <view>
+                <text class="card-title">对应时间</text>
+                <input class="inp" value="{{formTime}}" bindinput="onTime" placeholder="14:00" />
+            </view>
+        </view>
+        <view class="btn-primary" bindtap="addScenario">记录并同步到时间轴</view>
+        <text class="src">路况类变化会回流到城市画像与方案评分；改签/通知/改日历由你本人在对应 App 完成。</text>
+    </view>
+
+    <view class="section-h"><view class="bar"></view>时间轴（{{timeline.length}} 项）</view>
+    <block wx:for="{{groups}}" wx:key="day">
+        <view class="card">
+            <view class="g-head">
+                <text class="g-day">{{item.day}}</text>
+                <text class="g-badge" wx:if="{{item.affected > 0}}">{{item.affected}} 项受影响</text>
+            </view>
+            <view class="ti-row" wx:for="{{item.items}}" wx:for-item="t" wx:key="time">
+                <text class="ti-time">{{t.time}}</text>
+                <view class="ti-body">
+                    <text class="ti-title {{t.affected ? 'warn-text' : ''}}">{{t.title}}</text>
+                    <text class="ti-warn" wx:if="{{t.warn}}">{{t.warn}}</text>
+                    <text class="ti-backup" wx:if="{{t.backup}}">备选：{{t.backup}}</text>
+                </view>
+            </view>
+        </view>
+    </block>
+    <view class="empty" wx:if="{{timeline.length === 0}}">还没有时间轴。先在「方案」页一键确定一个方案。</view>
+
+    <view class="section-h"><view class="bar"></view>变化记录（{{scenarios.length}} 条）</view>
+    <view class="card sc" wx:for="{{scenarios}}" wx:key="id">
+        <view class="sc-head">
+            <text class="tag tag-amber">{{item.type}}</text>
+            <text class="sc-state {{item.status === '已处理' ? 'sc-done' : ''}}">{{item.status}}</text>
+        </view>
+        <text class="sc-impact">影响：{{item.impact}}</text>
+        <text class="sc-backup" wx:if="{{item.backup}}">备选：{{item.backup}}</text>
+        <view class="btn-row">
+            <view class="btn-ghost" wx:if="{{item.status !== '已处理'}}" bindtap="resolve" data-id="{{item.id}}">标记已处理</view>
+            <view class="btn-ghost" bindtap="remove" data-id="{{item.id}}">删除</view>
+        </view>
+    </view>
+
+    <view class="note" wx:if="{{msg}}">{{msg}}</view>
+</view>

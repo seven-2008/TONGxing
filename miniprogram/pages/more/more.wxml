@@ -1,29 +1,29 @@
 <view class="page">
-    <view class="me-card">
-        <text class="me-hello">你好，旅行者</text>
-        <text class="me-sub">我的同行号：{{code}}</text>
+    <view class="me-card" bindtap="editName">
+        <text class="me-emoji">{{profile.emoji}}</text>
+        <view class="me-info">
+            <text class="me-hello">你好，{{profile.name}}</text>
+            <text class="me-sub">本地身份 · 点击修改（仅存本机）</text>
+        </view>
     </view>
 
+    <view class="section-h"><view class="bar"></view>功能</view>
     <view class="menu-card">
-        <view class="m-item" bindtap="go" data-url="/pages/inspiration/inspiration">
-            <text class="m-ico">💡</text><text class="m-txt">灵感归集</text><text class="m-arrow">›</text>
-        </view>
-        <view class="m-item" bindtap="go" data-url="/pages/history/history">
-            <text class="m-ico">🗂</text><text class="m-txt">历史计划记录</text><text class="m-arrow">›</text>
-        </view>
-        <view class="m-item" bindtap="go" data-url="/pages/ai/ai">
-            <text class="m-ico">✨</text><text class="m-txt">AI 工作台（理解 · 生成 · 提醒 · 确认）</text><text class="m-arrow">›</text>
-        </view>
-        <view class="m-item" bindtap="go" data-url="/pages/about/about">
-            <text class="m-ico">📖</text><text class="m-txt">作品说明（三层架构 · 技术路线）</text><text class="m-arrow">›</text>
-        </view>
+        <view class="m-item" bindtap="go" data-url="/pages/inspiration/inspiration"><text class="m-ico">💡</text><text class="m-txt">灵感归集（图片识别 / 文本）</text><text class="m-arrow">›</text></view>
+        <view class="m-item" bindtap="go" data-url="/pages/timeline/timeline"><text class="m-ico">📅</text><text class="m-txt">行程时间轴 · 变化应对</text><text class="m-arrow">›</text></view>
+        <view class="m-item" bindtap="go" data-url="/pages/archive/archive"><text class="m-ico">🗂</text><text class="m-txt">历史归档 · 导出回看</text><text class="m-arrow">›</text></view>
+        <view class="m-item" bindtap="go" data-url="/pages/about/about"><text class="m-ico">📖</text><text class="m-txt">作品说明（设计 · 技术 · 边界）</text><text class="m-arrow">›</text></view>
     </view>
 
+    <view class="section-h"><view class="bar"></view>数据与备份</view>
     <view class="menu-card">
-        <view class="m-item danger" bindtap="signOut">
-            <text class="m-ico">⏏</text><text class="m-txt">退出登录</text><text class="m-arrow">›</text>
-        </view>
+        <view class="m-item" bindtap="exportData"><text class="m-ico">⬆</text><text class="m-txt">导出全量数据 JSON</text><text class="m-arrow">›</text></view>
+        <view class="m-item" bindtap="importData"><text class="m-ico">⬇</text><text class="m-txt">从剪贴板导入 JSON</text><text class="m-arrow">›</text></view>
+        <view class="m-item" bindtap="backup"><text class="m-ico">💾</text><text class="m-txt">生成本地快照（{{snapshotCount}} 份）</text><text class="m-arrow">›</text></view>
+        <view class="m-item" bindtap="restoreMenu"><text class="m-ico">↺</text><text class="m-txt">从快照恢复</text><text class="m-arrow">›</text></view>
+        <view class="m-item danger" bindtap="reset"><text class="m-ico">⚠</text><text class="m-txt">重置数据</text><text class="m-arrow">›</text></view>
     </view>
 
-    <text class="ver">同行旅行助手 · 与网页版功能同步移植</text>
+    <view class="note" wx:if="{{msg}}">{{msg}}</view>
+    <text class="ver">同行旅行助手 · 纯本地版 · 零后端不上传</text>
 </view>

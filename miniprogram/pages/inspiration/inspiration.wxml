@@ -1,33 +1,18 @@
 <view class="page">
-    <view class="trip-switch">
-        <view class="pill {{tripId === 'hz' ? 'on' : ''}}" bindtap="switchTrip" data-id="hz">杭州</view>
-        <view class="pill {{tripId === 'cd' ? 'on' : ''}}" bindtap="switchTrip" data-id="cd">成都</view>
-    </view>
-
-    <view class="note">只接收你逐条主动分享的内容；图片需主动授权选取，不扫描相册。以下为「{{trip.meta.tripName}}」的灵感清单。</view>
+    <view class="note">只接收你逐条主动分享的内容；图片需主动授权选取，不扫描相册、不上传。内容全部保存在本机。</view>
 
     <!-- 分享输入 -->
     <view class="card">
         <text class="card-title">分享一条灵感</text>
-        <textarea
-            class="draft"
-            value="{{draft}}"
-            placeholder="如：想吃一顿正经杭帮菜，别去景区门口的游客店"
-            bindinput="onDraft"
-            maxlength="200"
-            auto-height
-        ></textarea>
-        <button class="parse-btn" size="mini" bindtap="parseDraft" loading="{{parsing}}" disabled="{{parsing}}">
-            {{parsing ? '解析中…' : '收录并 AI 解析（预制演示）'}}
-        </button>
+        <textarea class="draft" value="{{draft}}" placeholder="如：想吃一顿正经杭帮菜，别去景区门口的游客店；预算人均 120" bindinput="onDraft" maxlength="200" auto-height></textarea>
+        <button class="parse-btn" size="mini" bindtap="addText">收录并抽取要素</button>
         <text class="msg" wx:if="{{msg}}">{{msg}}</text>
-        <text class="tiny" wx:if="{{customCount > 0}}">本机已补充 {{customCount}} 条灵感，仅保存在本设备</text>
     </view>
 
-    <!-- 智能识别图片：主动授权选图 + 可修正的识别结果 -->
+    <!-- 智能识别图片（本地预制） -->
     <view class="card">
-        <text class="card-title">智能识别图片</text>
-        <text class="recog-hint">只读取你主动选中的图片，不扫描相册；识别结果可核查、可修正后再收录。</text>
+        <text class="card-title">智能识别图片（本地演示）</text>
+        <text class="recog-hint">只读取你主动选中的图片；本版本为本地预制解析，不联网。结果可核查、可修正后再收录。</text>
 
         <view class="img-strip" wx:if="{{imagePaths.length > 0}}">
             <view class="img-thumb" wx:for="{{imagePaths}}" wx:key="*this">
@@ -37,10 +22,10 @@
         </view>
 
         <view class="recog-btn-row">
-            <button class="recog-btn" size="mini" bindtap="chooseImage" disabled="{{recognizing}}">选取图片</button>
-            <button class="recog-btn primary" size="mini" bindtap="recognizeImages" loading="{{recognizing}}" disabled="{{recognizing}}">AI 识别并提取要点</button>
+            <button class="recog-btn" size="mini" bindtap="chooseImage">选取图片</button>
+            <button class="recog-btn primary" size="mini" bindtap="recognizeImages" loading="{{recognizing}}" disabled="{{recognizing}}">识别要点</button>
         </view>
-        <text class="recog-msg" wx:if="{{recogMsg}}">{{recogMsg}}</text>
+        <text class="recog-msg" wx:if="{{msg}}">{{msg}}</text>
 
         <block wx:if="{{recogReady}}">
             <view class="recog-form">
@@ -52,7 +37,7 @@
                 <input class="recog-input" value="{{recogTags}}" data-field="recogTags" bindinput="onRecogField" maxlength="40" placeholder="多个标签用、分隔"></input>
                 <text class="recog-label">描述</text>
                 <textarea class="recog-textarea" value="{{recogText}}" data-field="recogText" bindinput="onRecogField" maxlength="200" auto-height placeholder="识别出的要点"></textarea>
-                <text class="recog-source">{{recogSource === 'ai' ? '来源：云端 AI 视觉识别' : '来源：本地预制解析'}}</text>
+                <text class="recog-source">来源：本地预制解析（非云端识别）</text>
                 <view class="recog-btn-row">
                     <button class="recog-btn primary" size="mini" bindtap="saveRecognition">收录为灵感</button>
                     <button class="recog-btn" size="mini" bindtap="clearRecognition">取消</button>
@@ -72,27 +57,24 @@
             <text class="insp-text">{{item.text}}</text>
             <view class="insp-meta-row">
                 <text class="insp-meta">{{item.from}} · {{item.time}}</text>
-                <text class="insp-status">{{item.status}}</text>
+                <text class="insp-status">{{item.source}}</text>
             </view>
         </view>
+        <view class="empty" wx:if="{{items.length === 0}}">还没有灵感。分享一条线索开始规划。</view>
     </view>
 
-    <!-- 抽取结果 -->
+    <!-- 抽取结果（可核查可修正，供方案页使用） -->
     <view class="card">
-        <text class="card-title">AI 抽取结果（可核查 · 可修正）</text>
-        <view class="ext" wx:for="{{trip.extracted}}" wx:key="key">
-            <text class="ext-key">{{item.key}}</text>
-            <text class="ext-val">{{item.value}}</text>
+        <text class="card-title">抽取的要素（带来源与置信度）</text>
+        <view class="ext" wx:for="{{extracted}}" wx:key="key">
+            <view class="ext-head">
+                <text class="ext-key">{{item.key}}</text>
+                <text class="conf">{{item.conf < 1 ? item.conf : '已修正'}}</text>
+            </view>
+            <text class="ext-val">{{item.value || '（未识别，可到方案页填写）'}}</text>
             <view class="conf-bar"><view class="conf-in" style="width: {{item.conf * 100}}%"></view></view>
-            <text class="ext-conf">{{item.from}} · 置信度 {{item.conf}}</text>
+            <text class="src">{{item.source}}</text>
         </view>
-    </view>
-
-    <view class="card">
-        <text class="card-title">多人偏好</text>
-        <view class="pref-row">
-            <text class="pref" wx:for="{{trip.preferences}}" wx:key="*this">{{item}}</text>
-        </view>
-        <button class="next-btn" size="mini" bindtap="goAi">去 AI 工作台生成行程 →</button>
+        <button class="next-btn" size="mini" bindtap="goPlan">去方案页生成候选 →</button>
     </view>
 </view>

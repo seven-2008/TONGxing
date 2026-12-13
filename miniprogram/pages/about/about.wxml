@@ -1,64 +1,79 @@
 <view class="page">
-    <view class="tabs">
-        <view class="tab {{tab === 'arch' ? 'on' : ''}}" bindtap="setTab" data-tab="arch">三层架构</view>
-        <view class="tab {{tab === 'tech' ? 'on' : ''}}" bindtap="setTab" data-tab="tech">技术路线</view>
+    <view class="hero">
+        <text class="hero-t">同行旅行助手 · 作品说明</text>
+        <text class="hero-s">纯本地旅行规划工作台 · 第二十届全国大学生软件创新大赛</text>
     </view>
 
-    <!-- 三层架构 -->
-    <block wx:if="{{tab === 'arch'}}">
-        <view class="card layer" wx:for="{{layers}}" wx:key="num">
-            <view class="layer-head">
-                <text class="layer-num">{{item.num}}</text>
-                <text class="layer-tag {{item.tagClass}}">{{item.tag}}</text>
-            </view>
-            <text class="layer-title">{{item.title}}</text>
-            <text class="layer-desc">{{item.desc}}</text>
-            <view class="entry" wx:for="{{item.entries}}" wx:for-item="en" wx:key="title">
-                <text class="entry-title">{{en.title}}</text>
-                <text class="entry-desc">{{en.desc}}</text>
-            </view>
+    <view class="tabs">
+        <view class="tab {{tab === 'func' ? 'on' : ''}}" bindtap="setTab" data-tab="func">功能分层</view>
+        <view class="tab {{tab === 'arch' ? 'on' : ''}}" bindtap="setTab" data-tab="arch">架构与流程</view>
+        <view class="tab {{tab === 'boundary' ? 'on' : ''}}" bindtap="setTab" data-tab="boundary">能力与边界</view>
+    </view>
+
+    <!-- 功能分层 -->
+    <block wx:if="{{tab === 'func'}}">
+        <view class="section-h"><view class="bar"></view>核心功能（P0）</view>
+        <view class="card fn" wx:for="{{coreFuncs}}" wx:key="name">
+            <view class="fn-head"><text class="fn-name">{{item.name}}</text><text class="tag tag-red">{{item.p}}</text></view>
+            <text class="fn-desc">{{item.desc}}</text>
         </view>
+
+        <view class="section-h"><view class="bar"></view>次要功能（P1 · 城市分析）</view>
+        <view class="card fn" wx:for="{{subFuncs}}" wx:key="name">
+            <view class="fn-head"><text class="fn-name">{{item.name}}</text></view>
+            <text class="fn-desc">{{item.desc}}</text>
+        </view>
+
+        <view class="section-h"><view class="bar"></view>辅助功能</view>
         <view class="card">
-            <text class="card-title">协作闭环</text>
-            <view class="loop-row" wx:for="{{loopSteps}}" wx:key="name">
-                <text class="loop-n">{{index + 1}}</text>
-                <view class="loop-info">
-                    <text class="loop-name">{{item.name}}</text>
-                    <text class="loop-desc">{{item.desc}}</text>
-                </view>
-            </view>
+            <view class="aux" wx:for="{{auxFuncs}}" wx:key="*this"><text class="aux-dot">·</text><text class="aux-t">{{item}}</text></view>
         </view>
     </block>
 
-    <!-- 技术路线 -->
-    <block wx:if="{{tab === 'tech'}}">
-        <view class="card" wx:for="{{techRoutes}}" wx:key="index">
-            <text class="rt-index">{{item.index}}</text>
-            <text class="rt-title">{{item.title}} · {{item.sub}}</text>
-            <view class="rt-item" wx:for="{{item.items}}" wx:for-item="line" wx:key="*this">
-                <text class="rt-dot">·</text>
-                <text class="rt-line">{{line}}</text>
+    <!-- 架构与流程 -->
+    <block wx:if="{{tab === 'arch'}}">
+        <view class="card layer" wx:for="{{archLayers}}" wx:key="num">
+            <view class="layer-head">
+                <text class="layer-num">{{item.num}}</text>
+                <text class="layer-name">{{item.name}}</text>
+            </view>
+            <text class="layer-desc">{{item.desc}}</text>
+            <text class="layer-comp">关键组件：{{item.comp}}</text>
+        </view>
+        <view class="card">
+            <text class="card-title">核心处理流程（七步闭环）</text>
+            <view class="loop-mini">
+                <text class="lm" wx:for="{{loopSteps}}" wx:key="*this">{{item}}</text>
             </view>
         </view>
         <view class="card">
-            <text class="card-title">三类 Prompt（AI 实测链路）</text>
-            <view class="prompt" wx:for="{{prompts}}" wx:key="title">
-                <text class="prompt-title">{{item.title}}</text>
-                <text class="prompt-body">{{item.body}}</text>
+            <text class="card-title">评分权重（可依偏好动态调整）</text>
+            <view class="w-row" wx:for="{{weights}}" wx:key="name">
+                <text class="w-name">{{item.name}}</text><text class="w-w">{{item.w}}</text>
+            </view>
+            <text class="src">综合得分 = Σ(正向维度×权重) − 路况风险扣分；每项保留明细，用户可核查修正。</text>
+        </view>
+    </block>
+
+    <!-- 能力与边界 -->
+    <block wx:if="{{tab === 'boundary'}}">
+        <view class="card">
+            <text class="card-title">真实能力与演示边界</text>
+            <text class="card-sub">材料中对数据来源逐项标注，避免把演示数据误写为实时数据。</text>
+            <view class="b-row" wx:for="{{boundaries}}" wx:key="item">
+                <text class="b-item">{{item.item}}</text>
+                <text class="b-src">{{item.source}}</text>
+                <text class="tag {{item.real.indexOf('演示') >= 0 ? 'tag-amber' : 'tag-green'}}">{{item.real}}</text>
             </view>
         </view>
+        <view class="note">隐私边界：行程、截图、成员与费用数据默认只保存在本机，不静默上传。支付、退订、代发消息等敏感操作均由用户本人在对应 App 完成。</view>
         <view class="card">
-            <text class="card-title">数据来源对照表</text>
-            <view class="st-row st-head">
-                <text class="st-item">数据项</text>
-                <text class="st-src">来源</text>
-                <text class="st-type">类型</text>
-            </view>
-            <view class="st-row" wx:for="{{sourceTable}}" wx:key="item">
-                <text class="st-item">{{item.item}}</text>
-                <text class="st-src">{{item.source}}</text>
-                <text class="st-type {{item.real ? 'real' : 'fake'}}">{{item.type}}</text>
-            </view>
+            <text class="card-title">创新点</text>
+            <text class="fn-desc">1. 方案生成不是模板直出，而是硬约束过滤 + 加权评分后输出可执行计划，并保留评分依据。</text>
+            <text class="fn-desc">2. 城市天气、价格、时间与路况组织为可复用城市画像，既支撑决策也可独立查看。</text>
+            <text class="fn-desc">3. 本地要素抽取带来源与置信度，用户可逐项修正并写回生成结果。</text>
+            <text class="fn-desc">4. 变化应对与行程时间轴联动，已确定变化自动显示红字警告。</text>
+            <text class="fn-desc">5. 费用分摊支持最少转账路径，数据变更自动落盘，兼顾协作与数据可携带性。</text>
         </view>
     </block>
 </view>

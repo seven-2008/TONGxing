@@ -1,0 +1,23 @@
+.hero {
+    padding: 32rpx; border-radius: 24rpx;
+    background: linear-gradient(135deg, #5a4fcf, #7a6fe0); color: #ffffff;
+}
+.hero-t { display: block; font-size: 36rpx; font-weight: 700; }
+.hero-s { display: block; margin-top: 12rpx; font-size: 22rpx; opacity: 0.92; }
+
+.arc-head { display: flex; align-items: center; justify-content: space-between; }
+.arc-trip { display: block; font-size: 28rpx; font-weight: 700; color: #1f2329; }
+.arc-time { display: block; margin-top: 6rpx; font-size: 20rpx; color: #9aa0a8; }
+.arc-arrow { font-size: 24rpx; color: #5a4fcf; }
+
+.arc-sec { margin-top: 22rpx; padding-top: 18rpx; border-top: 2rpx solid #f0f2f5; }
+.arc-h { display: block; margin-bottom: 10rpx; font-size: 24rpx; font-weight: 600; color: #5a4fcf; }
+.arc-line { display: block; font-size: 24rpx; color: #646a73; line-height: 1.5; }
+
+.loop-mini { display: flex; flex-wrap: wrap; align-items: center; }
+.lm { padding: 6rpx 14rpx; border-radius: 12rpx; background: #ecebff; color: #5a4fcf; font-size: 20rpx; }
+.lm-a { margin: 0 6rpx; color: #b0b6bf; font-size: 20rpx; }
+
+.tl-mini { display: flex; margin-top: 10rpx; }
+.tl-time { width: 96rpx; font-size: 22rpx; color: #8a9099; }
+.tl-title { flex: 1; font-size: 23rpx; color: #1f2329; }

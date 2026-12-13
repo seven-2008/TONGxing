@@ -1,0 +1,111 @@
+<view class="page">
+    <view class="hero">
+        <text class="hero-t">可行旅游方案生成</text>
+        <text class="hero-s">综合约束与外在因素 → 硬约束过滤 → 加权评分 → 可执行方案</text>
+    </view>
+
+    <!-- 1. 要素确认（可修正） -->
+    <view class="section-h"><view class="bar"></view>第一步 · 确认输入要素</view>
+    <view class="card">
+        <view class="field-row" wx:for="{{fields}}" wx:key="key">
+            <text class="field-k">{{item.key}}</text>
+            <input class="field-v" value="{{item.value}}" data-key="{{item.key}}" bindinput="onFieldInput" placeholder="请填写" />
+            <text class="conf" wx:if="{{item.conf < 1}}">{{item.conf}}</text>
+            <text class="conf" wx:else>已修正</text>
+        </view>
+        <picker mode="selector" range="{{cityList}}" value="{{cityIndex}}" bindchange="pickCity">
+            <view class="city-pick">选择内置城市（用于画像与报价）：{{cityIndex >= 0 ? cityList[cityIndex] : '未选择'}}</view>
+        </picker>
+        <view class="btn-row">
+            <view class="btn-ghost" bindtap="resetFields">恢复原始抽取</view>
+            <view class="btn-primary" bindtap="generate">生成候选方案</view>
+        </view>
+        <text class="src">字段来源：灵感文本规则抽取（本地可解释），每项可修正；置信度 1 表示已由你确认。</text>
+    </view>
+
+    <view class="note" wx:if="{{generating}}">正在按硬约束过滤并计算 7 维评分…</view>
+
+    <!-- 2. 候选方案 -->
+    <block wx:if="{{result}}">
+        <view class="section-h"><view class="bar"></view>第二步 · 候选方案（{{result.candidates.length}} 个）</view>
+        <view class="card cand" wx:for="{{result.candidates}}" wx:key="id">
+            <view class="cand-head">
+                <text class="cand-rank">{{index + 1}}</text>
+                <view class="cand-ttl">
+                    <text class="cand-name">{{item.name}}</text>
+                    <text class="cand-scene">{{item.scene}}</text>
+                </view>
+                <view class="cand-score">
+                    <text class="score-num">{{item.score}}</text>
+                    <text class="score-lbl">综合得分</text>
+                </view>
+            </view>
+
+            <view class="cand-badges">
+                <text class="tag tag-green" wx:if="{{item.filterPass}}">通过硬约束</text>
+                <text class="tag tag-red" wx:else>不可行：{{item.filterReason}}</text>
+                <text class="tag tag-blue">{{item.source}}</text>
+                <text class="tag tag-amber" wx:if="{{item.hasLowCost}}">含最低价</text>
+            </view>
+
+            <view class="cand-meta">
+                <text>预算估算 ¥{{item.estimate}}</text>
+                <text wx:if="{{item.minPrice !== null}}">最低参考价 ¥{{item.minPrice}}</text>
+                <text>{{item.count}} 人 · {{item.dates}}</text>
+            </view>
+
+            <view class="cand-sec">
+                <text class="cand-sec-h">偏好亮点</text>
+                <block wx:for="{{item.tags}}" wx:for-item="t" wx:key="*this">
+                    <text class="tag tag-gray">{{t}}</text>
+                </block>
+            </view>
+
+            <view class="cand-sec">
+                <text class="cand-sec-h">按天时间轴</text>
+                <view class="day-line" wx:for="{{item.days}}" wx:for-item="d" wx:key="label">
+                    <text class="day-lbl">{{d.label}} · {{d.date}}</text>
+                    <view class="day-items">
+                        <view class="day-item" wx:for="{{d.items}}" wx:for-item="it" wx:key="time">
+                            <text class="di-time">{{it.time}}</text>
+                            <text class="di-title {{it.affected ? 'di-affected' : ''}}">{{it.title}}</text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <view class="cand-sec">
+                <text class="cand-sec-h">优点 / 缺点 / 备选</text>
+                <text class="cand-line">优点：{{item.pros}}</text>
+                <text class="cand-line">缺点：{{item.cons}}</text>
+                <text class="cand-line" wx:if="{{item.backup}}">备选：{{item.backup}}</text>
+            </view>
+
+            <!-- 评分依据（可核查） -->
+            <view class="score-toggle" bindtap="toggleDetail" data-id="{{item.id}}">
+                {{selectedId === item.id ? '收起评分依据 ▲' : '查看评分依据 ▼'}}
+            </view>
+            <view class="score-detail" wx:if="{{selectedId === item.id}}">
+                <view class="sd-row" wx:for="{{item.scoreDetails}}" wx:for-item="s" wx:key="key">
+                    <text class="sd-name">{{s.name}}</text>
+                    <text class="sd-val">{{s.dir > 0 ? '+' : '-'}}{{s.value}}×{{s.weight}}</text>
+                    <text class="sd-reason">{{s.reason}}</text>
+                    <text class="src">{{s.source}}</text>
+                </view>
+                <text class="src">综合得分 = Σ(正向维度×权重) − 路况风险扣分；权重按偏好动态调整（见生成参数）。</text>
+            </view>
+
+            <view class="btn-row">
+                <view class="btn-ghost" bindtap="reviseEstimate" data-id="{{item.id}}">修正预算重评分</view>
+                <view class="btn-ghost" bindtap="vote" data-id="{{item.id}}">投票</view>
+            </view>
+            <view class="btn-primary" bindtap="confirmFinal" data-id="{{item.id}}">一键确定此方案</view>
+        </view>
+        <text class="src" wx:if="{{result.dataBoundary}}">{{result.dataBoundary}}</text>
+        <view class="btn-ghost" bindtap="goTimeline">查看行程时间轴与变化应对 →</view>
+    </block>
+
+    <view class="empty" wx:if="{{!result && !generating}}">填写要素后点「生成候选方案」。</view>
+    <view class="note" wx:if="{{voteMsg}}">{{voteMsg}}</view>
+    <view class="note" wx:if="{{confirmMsg}}">{{confirmMsg}}</view>
+</view>

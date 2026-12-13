@@ -1,74 +1,46 @@
-const { DATA_HZ, DATA_CD, ALL_TRIPS } = require('../../utils/demo-data');
-const { plans } = require('../../utils/plan-store');
-
-const DEMO = { hz: DATA_HZ, cd: DATA_CD };
+/**
+ * 首页总览（辅助功能，对应设计文档六）
+ * 聚合统计卡、六步闭环、快捷入口、已确定的方案；纯本地状态，不联网。
+ */
+var store = require('../../utils/local-store');
 
 Page({
     data: {
-        authState: 'checking',
-        tripId: 'hz',
-        trip: null,
-        trips: ALL_TRIPS,
-        todayCount: 0,
-        todayDone: 0,
+        profile: null,
+        stats: { candidates: 0, inspirations: 0, scenarios: 0, archives: 0, expenses: 0 },
+        loopSteps: [
+            { name: '主动分享', desc: '灵感归集 · 图片/文本' },
+            { name: '要素抽取', desc: '带来源与置信度' },
+            { name: '城市分析', desc: '天气/报价/时间/路况' },
+            { name: '行程生成', desc: '硬约束 + 加权评分' },
+            { name: '变化应对', desc: '红字警告 + 备选' },
+            { name: '确认归档', desc: '一键确定 + 回看' },
+        ],
+        finalPlan: null,
+        privacy: '纯本地 · 零后端 · 不上传数据',
     },
 
-    onShow() {
-        this.restore();
-    },
+    onShow: function () { this.load(); },
 
-    async restore() {
-        try {
-            const { data: session, error } = await getApp().ensureSession();
-            if (error || !session) {
-                wx.switchTab({ url: '/pages/index/index' });
-                return;
-            }
-            this.setData({ authState: 'signed-in' });
-            this.applyTrip(this.data.tripId);
-            await this.loadToday();
-        } catch (e) {
-            wx.switchTab({ url: '/pages/index/index' });
-        }
-    },
-
-    applyTrip(id) {
-        const t = DEMO[id] || DATA_HZ;
-        const days = t.days.map((d) => ({
-            ...d,
-            count: d.items.length,
-            weatherIcon: d.weather,
-        }));
-        this.setData({ tripId: id, trip: { ...t, days } });
-    },
-
-    switchTrip(e) {
-        this.applyTrip(e.currentTarget.dataset.id);
-    },
-
-    async loadToday() {
-        const today = this.fmtToday();
-        const { data, error } = await plans.list();
-        if (error) return;
-        const todays = (data || []).filter((p) => p.planDate === today);
+    load: function () {
+        var st = store.getState();
+        var fp = null;
+        (st.candidates || []).forEach(function (c) {
+            if (c.id === st.finalPlanId) fp = c;
+        });
         this.setData({
-            todayCount: todays.length,
-            todayDone: todays.filter((p) => p.done).length,
+            profile: st.profile,
+            stats: {
+                candidates: (st.candidates || []).length,
+                inspirations: (st.inspirations || []).length,
+                scenarios: (st.scenarios || []).length,
+                archives: (st.archives || []).length,
+                expenses: (st.expenses || []).length,
+            },
+            finalPlan: fp,
         });
     },
 
-    fmtToday() {
-        const d = new Date();
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    },
-
-    go(e) {
-        const url = e.currentTarget.dataset.url;
-        if (url === '/pages/index/index') {
-            wx.switchTab({ url });
-        } else {
-            wx.navigateTo({ url });
-        }
-    },
+    go: function (e) { wx.navigateTo({ url: e.currentTarget.dataset.url }); },
+    goTab: function (e) { wx.switchTab({ url: e.currentTarget.dataset.url }); },
 });

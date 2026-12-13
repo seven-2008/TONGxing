@@ -151,6 +151,12 @@
     border-top: 2rpx solid #f2f3f5;
 }
 
+.ext-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
 .ext-key {
     display: inline-block;
     width: 90rpx;

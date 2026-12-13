@@ -1,0 +1,50 @@
+<view class="page">
+    <view class="hero">
+        <text class="hero-t">历史归档</text>
+        <text class="hero-s">一键确定后自动归档 · 六步闭环可回看 · 支持导出</text>
+    </view>
+
+    <block wx:for="{{archives}}" wx:key="id">
+        <view class="card arc">
+            <view class="arc-head" bindtap="toggle" data-id="{{item.id}}">
+                <view class="arc-title">
+                    <text class="arc-trip">{{item.trip}}</text>
+                    <text class="arc-time">{{item.createdAt}}</text>
+                </view>
+                <text class="arc-arrow">{{expanded === item.id ? '▲' : '▼'}}</text>
+            </view>
+
+            <block wx:if="{{expanded === item.id}}">
+                <view class="arc-sec">
+                    <text class="arc-h">最终方案</text>
+                    <text class="arc-line">{{item.finalPlan.name}} · 得分 {{item.finalPlan.score}} · 预算 ¥{{item.finalPlan.estimate}}</text>
+                </view>
+                <view class="arc-sec">
+                    <text class="arc-h">六步闭环</text>
+                    <view class="loop-mini">
+                        <text class="lm">主动分享</text><text class="lm-a">→</text>
+                        <text class="lm">要素抽取</text><text class="lm-a">→</text>
+                        <text class="lm">城市分析</text><text class="lm-a">→</text>
+                        <text class="lm">方案生成</text><text class="lm-a">→</text>
+                        <text class="lm">变化应对</text><text class="lm-a">→</text>
+                        <text class="lm">确认归档</text>
+                    </view>
+                </view>
+                <view class="arc-sec">
+                    <text class="arc-h">时间轴（{{item.timeline.length}} 项，其中受影响 {{item.affectedCount}} 项）</text>
+                    <view class="tl-mini" wx:for="{{item.timeline}}" wx:for-item="t" wx:key="time">
+                        <text class="tl-time">{{t.time}}</text>
+                        <text class="tl-title {{t.affected ? 'warn-text' : ''}}">{{t.title}}</text>
+                    </view>
+                </view>
+                <view class="btn-row">
+                    <view class="btn-ghost" bindtap="exportOne" data-id="{{item.id}}">导出 JSON</view>
+                    <view class="btn-ghost" bindtap="remove" data-id="{{item.id}}">删除</view>
+                </view>
+            </block>
+        </view>
+    </block>
+
+    <view class="empty" wx:if="{{archives.length === 0}}">还没有归档。到「方案」页一键确定一个方案后会自动归档。</view>
+    <view class="note" wx:if="{{msg}}">{{msg}}</view>
+</view>

@@ -1,0 +1,111 @@
+<view class="page">
+    <view class="hero">
+        <text class="hero-t">城市环境分析</text>
+        <text class="hero-s">天气 · 报价 · 时间 · 路况 —— 支撑方案决策，也可独立查看</text>
+    </view>
+
+    <picker mode="selector" range="{{cityList}}" value="{{cityIndex}}" bindchange="pickCity">
+        <view class="city-pick">当前城市：{{cityList[cityIndex]}} （点击切换）</view>
+    </picker>
+
+    <view class="tabs">
+        <view class="tab {{tab === 'weather' ? 'on' : ''}}" data-tab="weather" bindtap="setTab">天气</view>
+        <view class="tab {{tab === 'price' ? 'on' : ''}}" data-tab="price" bindtap="setTab">报价</view>
+        <view class="tab {{tab === 'time' ? 'on' : ''}}" data-tab="time" bindtap="setTab">时间</view>
+        <view class="tab {{tab === 'road' ? 'on' : ''}}" data-tab="road" bindtap="setTab">路况</view>
+        <view class="tab {{tab === 'compare' ? 'on' : ''}}" data-tab="compare" bindtap="setTab">对比</view>
+    </view>
+
+    <!-- 天气分析 -->
+    <block wx:if="{{tab === 'weather' && profile}}">
+        <view class="card">
+            <text class="card-title">天气实况与预报（{{profile.city}}）</text>
+            <view class="w-row" wx:for="{{demoWeather}}" wx:for-item="w" wx:for-index="dayKey" wx:key="dayKey">
+                <view class="w-day">
+                    <text class="w-icon">{{w.icon}}</text>
+                    <text class="w-label">{{dayKey}}</text>
+                </view>
+                <view class="w-body">
+                    <text class="w-main">{{w.label}} · {{w.temp}}</text>
+                    <text class="w-tip">{{w.tip}}</text>
+                    <text class="src">{{w.source}}</text>
+                </view>
+            </view>
+            <view class="suit suit-{{profile.outdoorSuitability.level}}">
+                户外活动适宜度：{{profile.outdoorSuitability.text}}
+            </view>
+            <text class="src">方案影响：降雨概率高的线路在评分模型中降分，并提供室内备选；断网切换缓存时界面标注「缓存」。</text>
+        </view>
+    </block>
+
+    <!-- 报价分析 -->
+    <block wx:if="{{tab === 'price' && profile}}">
+        <view class="card">
+            <text class="card-title">参考报价（{{profile.city}}）</text>
+            <text class="card-sub">按城市与类别汇总，外币按汇率快照折算人民币；标记最低价。均属参考价，非实时成交价。</text>
+            <view class="q-row" wx:for="{{profile.quotes}}" wx:for-item="q" wx:key="name">
+                <view class="q-info">
+                    <text class="q-name">{{q.name}}</text>
+                    <text class="q-meta">{{q.category}} · ¥{{q.cny}} / {{q.unit}}</text>
+                    <text class="src">{{q.source}}</text>
+                </view>
+                <view class="q-act">
+                    <text class="tag tag-green" wx:if="{{q.isLowest}}">最低价</text>
+                    <view class="q-btn" bindtap="quoteToOrder" data-idx="{{index}}">转订单</view>
+                </view>
+            </view>
+            <view class="empty" wx:if="{{profile.quotes.length === 0}}">该城市暂无内置参考报价。</view>
+        </view>
+    </block>
+
+    <!-- 时间分析 -->
+    <block wx:if="{{tab === 'time' && profile}}">
+        <view class="card">
+            <text class="card-title">出行时间分析</text>
+            <text class="card-sub">成员共同空闲时间 + 日程时间轴 + 交通缓冲，检查关键活动是否落在共同空闲时段。</text>
+            <view class="t-block">
+                <text class="t-h">成员空闲录入</text>
+                <text class="t-line">在「更多 → 成员与时间」录入各成员按日期的上午/下午/晚上可用状态。</text>
+            </view>
+            <view class="t-block">
+                <text class="t-h">时间轴与缓冲</text>
+                <text class="t-line">方案生成时已为交通、寄存、用餐预留缓冲；延误可在「行程时间轴」页记录并压缩后续安排。</text>
+            </view>
+            <text class="src">当前录入成员数：{{profile.timeWindows && profile.timeWindows.length ? profile.timeWindows.length : 0}}（对象键数）。实时交通耗时为扩展项。</text>
+        </view>
+    </block>
+
+    <!-- 路况风险 -->
+    <block wx:if="{{tab === 'road' && profile}}">
+        <view class="card">
+            <text class="card-title">路况风险分析</text>
+            <text class="card-sub">首版不接实时交通，以结构化风险记录参与决策：低风险提示，中风险降分建议提前，高风险禁作首选。</text>
+            <view class="r-row" wx:for="{{profile.roadRisks}}" wx:for-item="s" wx:key="id">
+                <text class="tag tag-amber">{{s.type}}</text>
+                <text class="r-impact">{{s.impact}}</text>
+            </view>
+            <view class="empty" wx:if="{{profile.roadRisks.length === 0}}">暂无路况风险记录，可在「行程时间轴」页新增。</view>
+            <text class="src">路况风险记录会回流到方案评分模型的「交通与路况」扣分维度。</text>
+        </view>
+    </block>
+
+    <!-- 跨城市对比 -->
+    <block wx:if="{{tab === 'compare'}}">
+        <view class="card">
+            <text class="card-title">跨城市对比</text>
+            <view class="cmp-h">
+                <text class="cmp-c1">城市</text>
+                <text class="cmp-c2">天气</text>
+                <text class="cmp-c3">交通低价</text>
+                <text class="cmp-c4">住宿低价</text>
+            </view>
+            <view class="cmp-row" wx:for="{{compareRows}}" wx:key="city">
+                <text class="cmp-c1">{{item.city}}</text>
+                <text class="cmp-c2">{{item.weather}}</text>
+                <text class="cmp-c3">{{item.transportLowest}}</text>
+                <text class="cmp-c4">{{item.stayLowest}}</text>
+            </view>
+            <text class="src">对比维度还包括共同空闲匹配与路况风险，作为方案对比页的补充依据。</text>
+        </view>
+    </block>
+</view>

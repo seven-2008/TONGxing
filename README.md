@@ -2,7 +2,9 @@
 
 > 多人协同开发项目。一个面向旅行的高保真原型 + 微信小程序，覆盖行程规划、今日安排、同行好友协作、AI 理解工作台与作品说明。
 
-**文档版本**：v1.0 ｜ **最后更新**：2026-12-08 ｜ **维护方式**：前端 / 后端 / 数据库 / 测试四角色分工，改动必须登记 `CHANGELOG.md`。
+**文档版本**：v2.0 ｜ **最后更新**：2026-12-13 ｜ **维护方式**：前端 / 后端 / 数据库 / 测试四角色分工，改动必须登记 `CHANGELOG.md`。
+
+> **v2.0 重大变更（2026-12-13）**：小程序按《“同行”软件设计方案》**大改为纯本地架构**——移除微信登录、云端数据库与好友系统，全部数据仅存本机 `wx.Storage`。产品名「同行旅行助手」不变。核心功能从"行程清单"升级为"可行旅游方案生成"（硬约束过滤 + 7 维加权评分 + 候选方案 + 结果解释），并新增城市分析（天气/报价/时间/路况）、方案对比确认、变化应对红字联动。网页版不受影响，仍是独立的旧架构应用。
 
 **代码仓库**：`https://github.com/seven-2008/TONGxing.git`。`main` 为唯一基准，所有后续开发均在本项目目录内按角色建分支进行，完成后经 PR 合并回 `main`（详见 `Git协作流程.md`）。
 
@@ -15,7 +17,7 @@
 | 网页版（原型） | `index.html`、`login.html` | 已上线：`https://tongxing-travel-47718.app.workbuddy.host/?sharecode=LG4LQVMF3L` |
 | 微信小程序 | `miniprogram/` | 应用卡 `wbapp_RRZOiUBMETpjbrHojU26BA`，当前未发布（试用版） |
 
-> **重要**：网页版与小程序是两套独立应用，使用不同云端环境，数据互不相通。网页版数据存浏览器本地，小程序数据存小程序云数据库。
+> **重要**：网页版与小程序是两套独立应用，数据互不相通。网页版数据存浏览器本地（旧云端架构）；小程序 v2.0 为纯本地架构，数据只存本机 `wx.Storage`，不使用云数据库、不上传、不跨设备同步。
 
 ---
 
@@ -29,12 +31,12 @@
   - 云 SDK `@tencent-ai/workbuddy-cloud-sdk`（`js/cloud.js` 引用，线上环境注入）。
 - **图标**：`icons/` 下 PNG（PWA 安装图标与二维码）。
 
-### 微信小程序
-- **开发工具**：WorkBuddy 应用卡预览面板（推荐），或微信开发者工具。
-- **Node.js**：≥ 16（仅安装依赖时需要）。
-- **SDK**：`@tencent-ai/workbuddy-cloud-sdk@0.1.4-dev`，通过 `miniprogram/utils/cloud.js` 引入 `/miniprogram` 子路径。
-- **云服务**：WorkBuddy Baas，已在应用卡 `wbapp_RRZOiUBMETpjbrHojU26BA` 开通。
-- **Python**：仅生成 tabBar 图标时需要（Pillow）。
+### 微信小程序（v2.0 纯本地版）
+- **开发工具**：微信开发者工具，或 WorkBuddy 应用卡预览。
+- **Node.js**：≥ 16（仅跑冒烟测试时需要）。
+- **SDK**：无。v2.0 已移除全部云端依赖，不再需要 `@tencent-ai/workbuddy-cloud-sdk`。
+- **云服务**：无。所有数据存本机 `wx.Storage`，零后端、不上传。
+- **内置数据**：城市坐标与参考报价库固化在 `utils/city-profiles.js`。
 
 ---
 
@@ -90,10 +92,10 @@ npm install                    # 首次或依赖变更时执行
 │   ├── pwa.js                 # PWA 安装
 │   └── qrcode.min.js          # 二维码库
 ├── icons/                     # PWA 图标与网址二维码
-├── miniprogram/               # 微信小程序工程
-│   ├── app.js / app.json      # 小程序入口与页面注册
-│   ├── utils/                 # 云端封装、数据层、演示数据
-│   ├── pages/                 # 9 个页面（首页/今日/好友/更多/灵感/历史/AI/说明）
+├── miniprogram/               # 微信小程序工程（v2.0 纯本地版）
+│   ├── app.js / app.json      # 入口（本地状态初始化）与 8 页注册
+│   ├── utils/                 # local-store / extract / city-profiles / plan-engine（均纯本地）
+│   ├── pages/                 # 8 页：首页/方案/城市/更多/灵感/时间轴/归档/说明
 │   ├── icons/                 # tabBar 图标
 │   └── 真机验证步骤.md         # 发布与真机验收手册
 ├── docs/                      # 团队协作文档（本目录）
@@ -114,10 +116,10 @@ npm install                    # 首次或依赖变更时执行
 
 | 角色 | 主要文件 |
 |---|---|
-| 前端 | `index.html`、`login.html`、`css/`、`js/app.js`、`js/data.js`、小程序 `pages/**` |
-| 后端 | `js/auth.js`、`js/cloud.js`、小程序 `utils/cloud.js`、`cloud-config.js` |
-| 数据库 | 云端表结构与 SQL 函数（变更记录见 CHANGELOG） |
-| 测试 | `miniprogram/真机验证步骤.md`、静态校验脚本、服务端冒烟测试 |
+| 前端 | `index.html`、`login.html`、`css/`、`js/app.js`、`js/data.js`、小程序 v2.0 `pages/**` |
+| 后端 / 引擎 | 小程序 v2.0 `utils/local-store.js`、`extract.js`、`city-profiles.js`、`plan-engine.js`（纯本地，无云端） |
+| 数据库 | 网页版旧云端表（历史遗留）；小程序 v2.0 无云数据库，数据存本机 JSON（变更见 CHANGELOG） |
+| 测试 | `miniprogram/真机验证步骤.md`、静态校验脚本、`plan-engine.js` 本地冒烟测试 |
 
 > 说明：出于线上部署稳定性，物理目录不做搬移；角色以文档映射方式划分。
 

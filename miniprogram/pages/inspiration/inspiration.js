@@ -1,249 +1,138 @@
 /**
- * 灵感归集页（前端职责）
- *
- * 在本页原有「文本分享」基础上，新增「智能识别图片」能力：
- *   选取图片 → 调用 utils/image-recognition.js → 得到结构化要点 → 用户修正 → 收录为灵感。
- *
- * 数据口径：demo 灵感来自 utils/demo-data.js，本机新增灵感存 wx.Storage，
- * 与网页版 localStorage 行为一致；页面不直接读写云端表。
+ * 灵感归集页（纯本地版，支撑功能 P1）
+ * ============================================================
+ * 对应设计文档六「灵感收集与本地 OCR」+ 三（二）要素抽取：
+ *   - 只接收用户逐条主动分享的文本/图片，不扫描相册、不上传。
+ *   - 文本/图片要点进入本地状态；用 extract.js 规则抽取六要素（带来源与置信度）。
+ *   - 图片识别：本版本为本地预制解析（不联网），结果可核查可修正后收录。
+ *   - 抽取结果写入 local-state.extracted，供「方案」页生成候选使用。
  */
-const { DATA_HZ, DATA_CD } = require('../../utils/demo-data');
-const recognition = require('../../utils/image-recognition');
+var store = require('../../utils/local-store');
+var extract = require('../../utils/extract');
 
-const DEMO = { hz: DATA_HZ, cd: DATA_CD };
-const STORE_KEY = 'tongxing-miniprogram-insp-v1';
-
-// 本机补充的灵感（与网页版 localStorage 行为一致）
-function readCustom() {
-    try {
-        const raw = wx.getStorageSync(STORE_KEY);
-        return raw && typeof raw === 'object' ? raw : { hz: [], cd: [] };
-    } catch (e) {
-        return { hz: [], cd: [] };
-    }
-}
-
-function saveCustom(v) {
-    try {
-        wx.setStorageSync(STORE_KEY, v);
-    } catch (e) { /* 忽略存储异常 */ }
-}
+// 本地预制图片解析（离线可演示，界面标注来源）
+var LOCAL_DEMOS = [
+    { title: '楼外楼 · 杭帮菜', place: '孤山路 30 号', tags: ['餐饮', '正餐'], summary: '识别到餐厅图片：杭帮菜馆，适合安排一顿正餐' },
+    { title: '西湖断桥步行', place: '西湖景区', tags: ['景点', '慢走'], summary: '识别到景区照片：断桥与白堤，适合半天慢走' },
+    { title: '高铁 G7373 到站', place: '杭州东站', tags: ['交通', '票务'], summary: '识别到车票图片：上海虹桥 → 杭州东，3 人同行' },
+];
 
 Page({
     data: {
-        tripId: 'hz',
-        trip: null,
-        items: [],            // demo + 本机新增
-        customCount: 0,
+        items: [],
+        extracted: [],
         draft: '',
-        parsing: false,
         msg: '',
-
-        // ---------- 智能识别图片 ----------
-        imagePaths: [],       // 已选图片的临时路径，仅用于本页预览
-        recognizing: false,   // 识别进行中，防止重复点击
-        recogMsg: '',         // 识别区提示文案
-        recogReady: false,    // 是否已有可修正/可收录的识别结果
-        recogSource: '',      // 'ai' 云端识别 / 'demo' 本地预制解析
-        recogTitle: '',
-        recogPlace: '',
-        recogTags: '',
-        recogText: '',
+        imagePaths: [],
+        recognizing: false,
+        recogReady: false,
+        recogTitle: '', recogPlace: '', recogTags: '', recogText: '',
     },
 
-    onLoad() {
-        this.apply(this.data.tripId);
+    onShow: function () { this.load(); },
+
+    load: function () {
+        var st = store.getState();
+        var items = st.inspirations || [];
+        var extracted = (st.extracted && st.extracted.length) ? st.extracted : extract.extractAll(items);
+        this.setData({ items: items, extracted: extracted, msg: '' });
     },
 
-    apply(tripId) {
-        const t = DEMO[tripId] || DATA_HZ;
-        const custom = readCustom()[tripId] || [];
-        const items = t.inspirations.concat(custom);
-        this.setData({
-            tripId,
-            trip: t,
-            items,
-            customCount: custom.length,
-            msg: '',
+    onDraft: function (e) { this.setData({ draft: e.detail.value, msg: '' }); },
+
+    addText: function () {
+        var text = (this.data.draft || '').trim();
+        if (!text) { this.setData({ msg: '请先输入分享内容' }); return; }
+        var st = store.getState();
+        var items = (st.inspirations || []).slice();
+        items.unshift({
+            id: 'insp-' + Date.now(), type: 'chat', typeName: '文本分享',
+            text: text, from: '我 · 主动分享', time: this.now(), source: '用户主动分享', custom: true,
+        });
+        var extracted = extract.extractAll(items);
+        store.save({ inspirations: items, extracted: extracted });
+        this.setData({ draft: '', msg: '已收录并重新抽取要素' });
+        this.load();
+    },
+
+    removeCustom: function (e) {
+        var id = e.currentTarget.dataset.id;
+        var st = store.getState();
+        var items = (st.inspirations || []).filter(function (i) { return i.id !== id; });
+        var extracted = extract.extractAll(items);
+        store.save({ inspirations: items, extracted: extracted });
+        this.load();
+    },
+
+    chooseImage: function () {
+        var self = this;
+        wx.chooseMedia({
+            count: 2, mediaType: ['image'], sourceType: ['album', 'camera'], sizeType: ['compressed'],
+            success: function (res) {
+                var paths = ((res && res.tempFiles) || []).map(function (f) { return f.tempFilePath; }).filter(Boolean);
+                self.setData({ imagePaths: paths.slice(0, 2), recogReady: false });
+            },
         });
     },
 
-    switchTrip(e) {
-        this.apply(e.currentTarget.dataset.id);
+    removeImage: function (e) {
+        var idx = Number(e.currentTarget.dataset.index);
+        var list = this.data.imagePaths.slice();
+        list.splice(idx, 1);
+        this.setData({ imagePaths: list, recogReady: false });
     },
 
-    onDraft(e) {
-        this.setData({ draft: e.detail.value, msg: '' });
-    },
-
-    // 预制演示解析：把草稿作为一条「聊天分享」灵感收录（与网页版演示口径一致）
-    parseDraft() {
-        const text = (this.data.draft || '').trim();
-        if (!text) {
-            this.setData({ msg: '请先输入要分享的内容' });
-            return;
-        }
-        if (this.data.parsing) return;
-        this.setData({ parsing: true });
-        setTimeout(() => {
-            const custom = readCustom();
-            const id = `${this.data.tripId}-c${Date.now()}`;
-            custom[this.data.tripId] = custom[this.data.tripId] || [];
-            custom[this.data.tripId].push({
-                id,
-                type: 'chat',
-                typeName: '聊天分享',
-                text: `「${text}」`,
-                from: '我 · 手动分享',
-                time: this.now(),
-                status: '已解析',
-                source: '用户主动分享',
-                custom: true,          // 标记为本机新增，清单里显示「删除」
+    recognizeImages: function () {
+        if (!this.data.imagePaths.length) { this.setData({ msg: '请先选取图片' }); return; }
+        this.setData({ recognizing: true });
+        var self = this;
+        setTimeout(function () {
+            var d = LOCAL_DEMOS[Math.floor(Math.random() * LOCAL_DEMOS.length)];
+            self.setData({
+                recognizing: false, recogReady: true,
+                recogTitle: d.title, recogPlace: d.place,
+                recogTags: d.tags.join('、'), recogText: d.summary,
+                msg: '本地预制解析完成（非云端识别），请核查修正后收录',
             });
-            saveCustom(custom);
-            this.apply(this.data.tripId);
-            this.setData({ parsing: false, draft: '', msg: '已收录并解析（预制演示）' });
-        }, 600);
+        }, 500);
     },
 
-    removeCustom(e) {
-        const { id } = e.currentTarget.dataset;
-        const custom = readCustom();
-        custom[this.data.tripId] = (custom[this.data.tripId] || []).filter((x) => x.id !== id);
-        saveCustom(custom);
-        this.apply(this.data.tripId);
+    onRecogField: function (e) {
+        var field = e.currentTarget.dataset.field;
+        var patch = {};
+        patch[field] = e.detail.value;
+        this.setData(patch);
     },
 
-    // ---------- 智能识别图片：选图 ----------
-
-    /** 必须由用户点击触发；不主动扫描相册 */
-    async chooseImage() {
-        if (this.data.recognizing) return;
-        const paths = await recognition.chooseImages(3);
-        if (!paths.length) {
-            this.setData({ recogMsg: '已取消选图' });
-            return;
-        }
-        const merged = this.data.imagePaths.concat(paths).slice(0, 3);
+    saveRecognition: function () {
+        var text = '【' + this.data.recogTitle + '】' + this.data.recogText
+            + (this.data.recogPlace ? ' 地点：' + this.data.recogPlace : '')
+            + (this.data.recogTags ? ' 标签：' + this.data.recogTags : '');
+        var st = store.getState();
+        var items = (st.inspirations || []).slice();
+        items.unshift({
+            id: 'insp-img-' + Date.now(), type: 'image', typeName: '图片识别',
+            text: text, from: '我 · 图片识别', time: this.now(), source: '本地预制解析', custom: true,
+        });
+        var extracted = extract.extractAll(items);
+        store.save({ inspirations: items, extracted: extracted });
         this.setData({
-            imagePaths: merged,
-            recogMsg: `已选择 ${merged.length} 张图片，点「AI 识别并提取要点」开始`,
+            imagePaths: [], recogReady: false, recogTitle: '', recogPlace: '', recogTags: '', recogText: '',
         });
+        this.setData({ msg: '已收录为灵感并更新抽取结果' });
+        this.load();
     },
 
-    removeImage(e) {
-        const idx = Number(e.currentTarget.dataset.index);
-        const list = this.data.imagePaths.slice();
-        if (idx >= 0 && idx < list.length) list.splice(idx, 1);
-        this.setData({ imagePaths: list, recogMsg: list.length ? '已移除该图片' : '已清空图片' });
-    },
-
-    // ---------- 智能识别图片：识别与修正 ----------
-
-    async recognizeImages() {
-        if (this.data.recognizing) return;
-        if (!this.data.imagePaths.length) {
-            this.setData({ recogMsg: '请先点「选取图片」选择要识别的图片' });
-            return;
-        }
-        this.setData({ recognizing: true, recogReady: false, recogMsg: '正在识别图片，请稍候…' });
-        try {
-            const res = await recognition.recognize(this.data.imagePaths);
-            if (!res.ok || !res.fields) {
-                this.setData({ recognizing: false, recogMsg: res.error || '识别失败，请重试' });
-                return;
-            }
-            const f = res.fields;
-            this.setData({
-                recognizing: false,
-                recogReady: true,
-                recogSource: res.source,
-                recogTitle: f.title,
-                recogPlace: f.place,
-                recogTags: (f.tags || []).join('、'),
-                recogText: f.summary,
-                recogMsg: res.source === 'ai'
-                    ? `AI 识别完成（${res.model}），请核查并修正后收录`
-                    : `已使用本地预制解析：${res.error}`,
-            });
-        } catch (e) {
-            this.setData({
-                recognizing: false,
-                recogMsg: '识别失败：' + ((e && e.message) || '请稍后重试'),
-            });
-        }
-    },
-
-    /** 识别结果各输入框共用：通过 data-field 指定要写回的 data 字段 */
-    onRecogField(e) {
-        const field = e.currentTarget.dataset.field;
-        if (!field) return;
-        this.setData({ [field]: e.detail.value });
-    },
-
-    /** 把修正后的字段拼成一条灵感正文（与 demo 条目的 text 字段同构） */
-    composeRecogText() {
-        const parts = [];
-        const title = (this.data.recogTitle || '').trim();
-        const summary = (this.data.recogText || '').trim();
-        const place = (this.data.recogPlace || '').trim();
-        const tags = (this.data.recogTags || '').trim();
-        if (title) parts.push(`【${title}】`);
-        if (summary) parts.push(summary);
-        if (place) parts.push(`地点：${place}`);
-        if (tags) parts.push(`标签：${tags}`);
-        return parts.join(' ');
-    },
-
-    saveRecognition() {
-        if (!this.data.recogReady) return;
-        const text = this.composeRecogText();
-        if (!text) {
-            this.setData({ recogMsg: '识别结果为空，请先补充内容' });
-            return;
-        }
-        const custom = readCustom();
-        const id = `${this.data.tripId}-img${Date.now()}`;
-        custom[this.data.tripId] = custom[this.data.tripId] || [];
-        custom[this.data.tripId].push({
-            id,
-            type: 'image',
-            typeName: '截图分享',
-            text,
-            from: '我 · 图片识别',
-            time: this.now(),
-            status: this.data.recogSource === 'ai' ? 'AI 已识别' : '本地预制解析',
-            source: this.data.recogSource === 'ai' ? 'AI 图片识别' : '本地预制识别',
-            custom: true,
-        });
-        saveCustom(custom);
-        this.apply(this.data.tripId);          // apply 会清空 msg，故提示在其后设置
-        this.clearRecognition();
-        this.setData({ msg: '图片要点已收录为灵感' });
-    },
-
-    /** 取消/重置识别区：同时清空图片与表单，避免误收录 */
-    clearRecognition() {
+    clearRecognition: function () {
         this.setData({
-            imagePaths: [],
-            recognizing: false,
-            recogReady: false,
-            recogSource: '',
-            recogTitle: '',
-            recogPlace: '',
-            recogTags: '',
-            recogText: '',
-            recogMsg: '',
+            imagePaths: [], recogReady: false, recogTitle: '', recogPlace: '', recogTags: '', recogText: '',
         });
     },
 
-    now() {
-        const d = new Date();
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    now: function () {
+        var d = new Date();
+        return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     },
 
-    goAi() {
-        wx.navigateTo({ url: '/pages/ai/ai' });
-    },
+    goPlan: function () { wx.switchTab({ url: '/pages/plan/plan' }); },
 });

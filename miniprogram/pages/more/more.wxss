@@ -11,6 +11,10 @@
     color: #ffffff;
 }
 
+.me-card { display: flex; align-items: center; }
+.me-emoji { margin-right: 24rpx; font-size: 64rpx; }
+.me-info { flex: 1; }
+
 .me-hello {
     display: block;
     font-size: 38rpx;
@@ -20,7 +24,7 @@
 .me-sub {
     display: block;
     margin-top: 12rpx;
-    font-size: 26rpx;
+    font-size: 24rpx;
     opacity: 0.9;
 }
 
