@@ -1,0 +1,276 @@
+/* 好友页样式 —— 青绿主题，与全局基线一致 */
+.friends-page {
+    padding-bottom: 60rpx;
+}
+
+/* 返回首页 */
+.back-home {
+    margin-bottom: 16rpx;
+    font-size: 26rpx;
+    color: #0e7c66;
+}
+
+/* 云环境异常卡片 */
+.cloud-error {
+    border: 2rpx solid #f3c9c2;
+    background: #fff7f5;
+}
+.ce-title {
+    display: block;
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #c0392b;
+}
+.ce-desc {
+    display: block;
+    margin-top: 10rpx;
+    font-size: 26rpx;
+    color: #7a4b44;
+}
+.ce-hint {
+    display: block;
+    margin: 14rpx 0 4rpx;
+    font-size: 22rpx;
+    color: #9a6b64;
+    line-height: 1.6;
+}
+
+/* 我的同行号卡 */
+.fx-me {
+    background: linear-gradient(135deg, #0e7c66 0%, #0a6a58 100%);
+    color: #ffffff;
+}
+.fx-me-row {
+    display: flex;
+    align-items: center;
+}
+.fx-av {
+    flex: none;
+    width: 72rpx;
+    height: 72rpx;
+    margin-right: 20rpx;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    text-align: center;
+    line-height: 72rpx;
+    font-size: 36rpx;
+}
+.fx-av.big {
+    width: 96rpx;
+    height: 96rpx;
+    line-height: 96rpx;
+    font-size: 48rpx;
+}
+.fx-av.ghost {
+    background: #f0f2f5;
+    color: #9aa0a8;
+    font-size: 30rpx;
+}
+.fx-me-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+.fx-me-label {
+    font-size: 22rpx;
+    opacity: 0.8;
+}
+.fx-code {
+    font-size: 40rpx;
+    font-weight: 600;
+    letter-spacing: 2rpx;
+    margin: 4rpx 0;
+}
+.fx-me-name {
+    font-size: 24rpx;
+    opacity: 0.9;
+}
+.fx-copy {
+    flex: none;
+    padding: 12rpx 24rpx;
+    border-radius: 24rpx;
+    background: rgba(255, 255, 255, 0.2);
+    font-size: 24rpx;
+}
+.fx-tip {
+    display: block;
+    margin-top: 20rpx;
+    font-size: 22rpx;
+    line-height: 1.6;
+    opacity: 0.85;
+}
+.fx-share-row {
+    display: flex;
+    margin-top: 20rpx;
+}
+.fx-share-btn {
+    flex: 1;
+    margin-right: 16rpx;
+    padding: 18rpx 0;
+    border-radius: 14rpx;
+    background: #ffffff;
+    color: #0e7c66;
+    font-size: 26rpx;
+    text-align: center;
+    font-weight: 500;
+}
+.fx-share-btn.primary {
+    background: #ffffff;
+}
+.fx-share-btn:last-child {
+    margin-right: 0;
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+/* 邀请卡片 */
+.fx-invite-card {
+    border: 2rpx solid #b7e3d3;
+    background: #f2fbf7;
+}
+
+/* 通用小标题 */
+.fx-h3 {
+    display: block;
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #1f2329;
+}
+.fx-h3-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* 邀请说明 */
+.fx-invite-desc {
+    display: block;
+    margin: 14rpx 0;
+    font-size: 24rpx;
+    color: #4a6b62;
+    line-height: 1.6;
+}
+.fx-invite-warn {
+    display: block;
+    margin-top: 14rpx;
+    font-size: 20rpx;
+    color: #b7791f;
+    line-height: 1.5;
+}
+
+/* 添加好友输入行 */
+.fx-add-row {
+    display: flex;
+    align-items: center;
+    margin-top: 18rpx;
+}
+.fx-input {
+    flex: 1;
+    height: 80rpx;
+    padding: 0 24rpx;
+    border: 2rpx solid #e4e7eb;
+    border-radius: 14rpx;
+    background: #fafbfc;
+    font-size: 26rpx;
+}
+.fx-send-btn {
+    flex: none;
+    margin-left: 16rpx;
+    padding: 20rpx 28rpx;
+    border-radius: 14rpx;
+    background: #0e7c66;
+    color: #ffffff;
+    font-size: 26rpx;
+}
+.fx-msg {
+    display: block;
+    margin-top: 14rpx;
+    font-size: 24rpx;
+    color: #2b6cb0;
+}
+
+/* 分组子区 */
+.fx-sub {
+    margin-top: 24rpx;
+    padding-top: 20rpx;
+    border-top: 2rpx solid #f0f2f5;
+}
+.fx-sub-label {
+    display: block;
+    margin-bottom: 12rpx;
+    font-size: 22rpx;
+    color: #8a9099;
+}
+
+/* 好友/申请行 */
+.fx-row {
+    display: flex;
+    align-items: center;
+    padding: 18rpx 0;
+    border-bottom: 2rpx solid #f5f6f8;
+}
+.fx-row.slim {
+    padding: 14rpx 0;
+}
+.fx-row:last-child {
+    border-bottom: none;
+}
+.fx-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-left: 4rpx;
+}
+.fx-name {
+    font-size: 28rpx;
+    color: #1f2329;
+}
+.fx-small {
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    color: #9aa0a8;
+}
+.fx-ops {
+    display: flex;
+    flex: none;
+}
+.fx-btn {
+    padding: 12rpx 22rpx;
+    margin-left: 12rpx;
+    border-radius: 12rpx;
+    border: 2rpx solid #e4e7eb;
+    font-size: 24rpx;
+    color: #646a73;
+}
+.fx-btn.ok {
+    border-color: #0e7c66;
+    background: #0e7c66;
+    color: #ffffff;
+}
+.fx-btn.danger {
+    border-color: #f3c9c2;
+    color: #c0392b;
+}
+
+/* 徽标 */
+.fx-chip {
+    flex: none;
+    padding: 8rpx 18rpx;
+    border-radius: 20rpx;
+    background: #f0f2f5;
+    color: #8a9099;
+    font-size: 22rpx;
+}
+.fx-chip.green {
+    background: #e8f8ef;
+    color: #0e7c66;
+}
+
+/* 空态 */
+.fx-empty {
+    display: block;
+    padding: 30rpx 0;
+    text-align: center;
+    color: #9aa0a8;
+    font-size: 24rpx;
+}

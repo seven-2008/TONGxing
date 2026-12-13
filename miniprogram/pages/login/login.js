@@ -95,6 +95,16 @@ Page({
     enter: function () { this.enterMain(); },
 
     enterMain: function () {
+        // 若用户是从好友邀请卡片进入且尚未登录，登录后自动回到好友页完成加好友
+        var app = getApp();
+        var invite = app.globalData && app.globalData.pendingFriendInvite;
+        if (invite && invite.code) {
+            app.globalData.pendingFriendInvite = null;
+            var url = '/pages/friends/friends?inviter=' + encodeURIComponent(invite.code)
+                + '&from=' + encodeURIComponent(invite.from || '一位好友');
+            wx.reLaunch({ url: url });
+            return;
+        }
         wx.reLaunch({ url: '/pages/home/home' });
     },
 

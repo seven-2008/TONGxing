@@ -1,0 +1,107 @@
+<view class="page friends-page">
+
+    <!-- 回首页（从登录/分享进入时无系统返回键） -->
+    <view class="back-home" bindtap="goHome">‹ 返回首页</view>
+
+    <!-- 云环境异常提示 -->
+    <view class="card cloud-error" wx:if="{{!cloudOk}}">
+        <text class="ce-title">好友功能暂不可用</text>
+        <text class="ce-desc">{{errMsg}}</text>
+        <text class="ce-hint">需在微信开发者工具开通「云开发」并上传 cloudfunctions/friend 云函数。其余旅行功能不受影响。</text>
+        <view class="btn-primary" bindtap="retry">重试连接</view>
+    </view>
+
+    <block wx:if="{{cloudOk}}">
+        <!-- 我的同行号 -->
+        <view class="card fx-me">
+            <view class="fx-me-row" bindtap="editName">
+                <text class="fx-av big">{{emoji}}</text>
+                <view class="fx-me-info">
+                    <text class="fx-me-label">我的同行号</text>
+                    <text class="fx-code">{{code || '生成中…'}}</text>
+                    <text class="fx-me-name">{{name}}（点这里改昵称）</text>
+                </view>
+                <view class="fx-copy" catchtap="copyCode">复制</view>
+            </view>
+            <text class="fx-tip">同行号是你在同行的身份。发给想一起旅行的人，或用微信邀请卡片让对方一键加你。</text>
+            <view class="fx-share-row">
+                <button class="fx-share-btn primary" size="mini" open-type="share">微信邀请好友（一键加）</button>
+                <view class="fx-share-btn" catchtap="copyInvite">复制邀请文案</view>
+            </view>
+        </view>
+
+        <!-- 来自分享卡片的邀请 -->
+        <view class="card fx-invite-card" wx:if="{{inviteCode}}">
+            <text class="fx-h3">来自 {{inviteFrom}} 的邀请</text>
+            <block wx:if="{{autoInvite}}">
+                <text class="fx-invite-desc">对方同行号 {{inviteCode}}。点下方按钮，双方立即成为好友，无需对方再确认。</text>
+                <view class="btn-primary" bindtap="joinByInvite" wx:if="{{!joining}}">一键成为好友</view>
+                <view class="btn-primary" wx:else>处理中…</view>
+                <text class="fx-invite-warn">请勿把邀请卡片转发到群或发给陌生人，避免误加。</text>
+            </block>
+        </view>
+
+        <!-- 添加好友 -->
+        <view class="card">
+            <text class="fx-h3">添加好友</text>
+            <view class="fx-add-row">
+                <input class="fx-input" value="{{inputCode}}" maxlength="9" placeholder="输入对方同行号，如 AB2C-4D5E" bindinput="onCodeInput" confirm-type="done" bindconfirm="sendRequest" />
+                <view class="fx-send-btn" bindtap="sendRequest">发送申请</view>
+            </view>
+            <text class="fx-msg" wx:if="{{sendMsg}}">{{sendMsg}}</text>
+
+            <view class="fx-sub" wx:if="{{outgoing.length > 0}}">
+                <text class="fx-sub-label">已发出、等待确认</text>
+                <view class="fx-row slim" wx:for="{{outgoing}}" wx:key="id">
+                    <text class="fx-av ghost">⏳</text>
+                    <view class="fx-info">
+                        <text class="fx-name">{{item.toCode}}</text>
+                        <text class="fx-small">等待对方确认</text>
+                    </view>
+                    <text class="fx-chip">待确认</text>
+                </view>
+            </view>
+        </view>
+
+        <!-- 收到的申请 -->
+        <view class="card">
+            <view class="fx-h3-row">
+                <text class="fx-h3">收到的申请</text>
+                <text class="fx-chip green" wx:if="{{incoming.length > 0}}">{{incoming.length}}</text>
+            </view>
+            <text class="fx-empty" wx:if="{{incoming.length === 0}}">暂无收到的申请</text>
+            <view class="fx-row" wx:for="{{incoming}}" wx:key="id">
+                <text class="fx-av">🧑</text>
+                <view class="fx-info">
+                    <text class="fx-name">{{item.fromName || '旅行者'}}</text>
+                    <text class="fx-small">{{item.fromCode}}</text>
+                </view>
+                <view class="fx-ops">
+                    <view class="fx-btn ok" data-id="{{item.id}}" data-accept="1" bindtap="respondRequest">同意</view>
+                    <view class="fx-btn" data-id="{{item.id}}" data-accept="0" bindtap="respondRequest">拒绝</view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 我的好友 -->
+        <view class="card">
+            <view class="fx-h3-row">
+                <text class="fx-h3">我的好友</text>
+                <text class="fx-chip green">{{friends.length}}</text>
+            </view>
+            <text class="fx-empty" wx:if="{{friends.length === 0}}">还没有好友，点上方「微信邀请好友」添加第一位吧</text>
+            <view class="fx-row" wx:for="{{friends}}" wx:key="id">
+                <text class="fx-av">{{item.emoji || '🧳'}}</text>
+                <view class="fx-info">
+                    <text class="fx-name">{{item.name || '旅行者'}}</text>
+                    <text class="fx-small">同行号 {{item.code}}</text>
+                </view>
+                <view class="fx-btn danger" data-openid="{{item.openid}}" data-name="{{item.name}}" bindtap="removeFriend">删除</view>
+            </view>
+            <text class="src">好友关系保存在微信云开发数据库，可跨设备、跨微信账号同步。删除会同时解除双方关系。</text>
+        </view>
+    </block>
+
+    <!-- 加载态 -->
+    <view class="empty" wx:if="{{loading && cloudOk}}">加载中…</view>
+</view>

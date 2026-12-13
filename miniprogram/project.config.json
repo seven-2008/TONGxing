@@ -5,6 +5,10 @@
       {
         "type": "folder",
         "value": ".workbuddy"
+      },
+      {
+        "type": "folder",
+        "value": "cloudfunctions"
       }
     ],
     "include": []
@@ -19,5 +23,6 @@
   "compileType": "miniprogram",
   "appid": "wxcebab17718ed3a0b",
   "projectname": "同行旅行助手",
-  "miniprogramRoot": "./"
+  "miniprogramRoot": "./",
+  "cloudfunctionRoot": "cloudfunctions/"
 }

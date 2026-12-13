@@ -14,6 +14,19 @@
 
 ---
 
+## [2026-12-13] 小程序 v2.2：恢复好友功能（微信云开发真好友） — 后端 / 数据库 / 前端
+- 改动：
+  - 新增云函数 `cloudfunctions/friend/`：单一云函数 + action 分发（login/ensure/send/respond/joinByInvite/list/incoming/outgoing/remove/dashboard），身份取自 `cloud.getWXContext().OPENID`，操作三集合 `tx_profiles` / `tx_requests` / `tx_friendships`，双向好友关系 + 幂等 + 自动建集合。
+  - 新增 `utils/cloud-api.js`：封装 `wx.cloud` 初始化与好友各操作，统一错误提示（云函数未部署 / 云环境未开通会给出明确引导）。
+  - 新增 `pages/friends/`（好友页）：我的同行号、复制、微信邀请卡片一键加好友、输入同行号发申请、收到申请同意/拒绝、好友列表、删除好友；未登录从分享卡片进入会先登录再自动回到加好友。
+  - `app.js` 增加 `wx.cloud.init`（失败静默，不影响本地旅行功能）；`app.json` 注册好友页（10 页），`project.config.json` 增加 `cloudfunctionRoot` 并忽略 cloudfunctions 打包。
+  - 更多页与首页快捷入口新增「同行好友」。
+- 原因：用户要求恢复旧版好友能力；旧版用 WorkBuddy 云（绑定应用卡，无法在用户真实 AppID 下工作），故改为微信云开发，可在自己 AppID 下正常发布。
+- 影响：好友功能需开通微信云开发并上传云函数；其余旅行功能仍纯本地，不受影响。
+- 验证：17 个 JS `node --check`、10 页 WXML 结构、app.json 完整性全部通过；云函数逻辑本地静态校验通过。真机需开通云环境后验证双向加好友。
+
+---
+
 ## [2026-12-13] 小程序 v2.1：新增启动登录页（自己 AppID 正式发布路线） — 前端 / 后端
 - 改动：
   - 新增 `pages/login/`（启动首页）：品牌区 + 微信一键登录（`wx.login` 拿 code 本地建档）+ 昵称/常驻城市输入 + 游客体验入口 + 退出登录。

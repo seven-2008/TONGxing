@@ -31,11 +31,11 @@
   - 云 SDK `@tencent-ai/workbuddy-cloud-sdk`（`js/cloud.js` 引用，线上环境注入）。
 - **图标**：`icons/` 下 PNG（PWA 安装图标与二维码）。
 
-### 微信小程序（v2.0 纯本地版）
+### 微信小程序（v2.1 本地 + 好友云开发）
 - **开发工具**：微信开发者工具，或 WorkBuddy 应用卡预览。
 - **Node.js**：≥ 16（仅跑冒烟测试时需要）。
-- **SDK**：无。v2.0 已移除全部云端依赖，不再需要 `@tencent-ai/workbuddy-cloud-sdk`。
-- **云服务**：无。所有数据存本机 `wx.Storage`，零后端、不上传。
+- **SDK**：无。不依赖 `@tencent-ai/workbuddy-cloud-sdk`。
+- **后端**：核心旅行功能零后端（数据存本机 `wx.Storage`）；**好友功能用微信云开发**（`cloudfunctions/friend` 云函数 + 三个集合，个人主体可开通免费额度）。未开通云环境时好友页提示暂不可用，其余功能不受影响。
 - **内置数据**：城市坐标与参考报价库固化在 `utils/city-profiles.js`。
 
 ---
@@ -92,10 +92,11 @@ npm install                    # 首次或依赖变更时执行
 │   ├── pwa.js                 # PWA 安装
 │   └── qrcode.min.js          # 二维码库
 ├── icons/                     # PWA 图标与网址二维码
-├── miniprogram/               # 微信小程序工程（v2.0 纯本地版）
-│   ├── app.js / app.json      # 入口（本地状态初始化）与 8 页注册
-│   ├── utils/                 # local-store / extract / city-profiles / plan-engine（均纯本地）
-│   ├── pages/                 # 8 页：首页/方案/城市/更多/灵感/时间轴/归档/说明
+├── miniprogram/               # 微信小程序工程（v2.1 本地 + 好友云开发）
+│   ├── app.js / app.json      # 入口（本地状态初始化 + 云开发 init）与 10 页注册
+│   ├── utils/                 # local-store / extract / city-profiles / plan-engine（纯本地）+ cloud-api（好友云调用）
+│   ├── cloudfunctions/friend/ # 好友系统云函数（微信云开发，action 分发）
+│   ├── pages/                 # 10 页：登录/首页/方案/城市/好友/更多/灵感/时间轴/归档/说明
 │   ├── icons/                 # tabBar 图标
 │   └── 真机验证步骤.md         # 发布与真机验收手册
 ├── docs/                      # 团队协作文档（本目录）

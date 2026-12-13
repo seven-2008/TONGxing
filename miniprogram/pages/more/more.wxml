@@ -9,6 +9,7 @@
 
     <view class="section-h"><view class="bar"></view>功能</view>
     <view class="menu-card">
+        <view class="m-item" bindtap="go" data-url="/pages/friends/friends"><text class="m-ico">👥</text><text class="m-txt">同行好友（微信邀请 / 一起规划）</text><text class="m-arrow">›</text></view>
         <view class="m-item" bindtap="go" data-url="/pages/inspiration/inspiration"><text class="m-ico">💡</text><text class="m-txt">灵感归集（图片识别 / 文本）</text><text class="m-arrow">›</text></view>
         <view class="m-item" bindtap="go" data-url="/pages/timeline/timeline"><text class="m-ico">📅</text><text class="m-txt">行程时间轴 · 变化应对</text><text class="m-arrow">›</text></view>
         <view class="m-item" bindtap="go" data-url="/pages/archive/archive"><text class="m-ico">🗂</text><text class="m-txt">历史归档 · 导出回看</text><text class="m-arrow">›</text></view>

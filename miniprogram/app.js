@@ -21,6 +21,16 @@ App({
         var st = store.getState();
         store.flush();
         this.globalData.state = st;
+
+        // 云开发仅用于"好友"功能；初始化失败不影响本地旅行功能。
+        // traceUser 便于在云开发控制台按用户排查；env 用调用方当前环境。
+        if (wx.cloud) {
+            try {
+                wx.cloud.init({ traceUser: true });
+            } catch (e) {
+                // 未开通云环境时静默失败，好友页会给出明确提示
+            }
+        }
     },
 
     /** 读取本地状态（页面统一走这里，避免各自 require 造成句柄不一致） */

@@ -30,6 +30,7 @@
     <view class="grid">
         <view class="g-item" bindtap="go" data-url="/pages/inspiration/inspiration"><text class="g-ico">💡</text><text class="g-txt">灵感归集</text></view>
         <view class="g-item" bindtap="goTab" data-url="/pages/plan/plan"><text class="g-ico">🧭</text><text class="g-txt">方案生成</text></view>
+        <view class="g-item" bindtap="go" data-url="/pages/friends/friends"><text class="g-ico">👥</text><text class="g-txt">同行好友</text></view>
         <view class="g-item" bindtap="go" data-url="/pages/timeline/timeline"><text class="g-ico">📅</text><text class="g-txt">行程时间轴</text></view>
         <view class="g-item" bindtap="goTab" data-url="/pages/city/city"><text class="g-ico">🏙</text><text class="g-txt">城市分析</text></view>
         <view class="g-item" bindtap="go" data-url="/pages/archive/archive"><text class="g-ico">🗂</text><text class="g-txt">历史归档</text></view>

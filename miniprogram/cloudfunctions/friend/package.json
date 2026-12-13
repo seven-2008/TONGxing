@@ -1,0 +1,9 @@
+{
+  "name": "friend",
+  "version": "1.0.0",
+  "description": "同行旅行助手 - 好友系统云函数（微信云开发）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}
