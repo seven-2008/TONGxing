@@ -36,9 +36,24 @@ Page({
     },
 
     syncCityIndex: function (fields) {
+        var self = this;
         var dest = '';
         (fields || []).forEach(function (f) { if (f.key === '地点') dest = f.value; });
-        var idx = this.data.cityList.indexOf(cityProfiles.normalizeCity(dest));
+        // 抽取字段没有地点时，用登录时保存的"常驻城市"作为默认值（替代自动定位）
+        var st = store.getState();
+        var fallback = (st.settings && st.settings.defaultCity) || '';
+        var use = dest || fallback;
+        var idx = this.data.cityList.indexOf(cityProfiles.normalizeCity(use));
+        if (!dest && idx >= 0 && use) {
+            // 把默认城市写回"地点"字段，用户可直接生成或再修正
+            fields = (fields || []).map(function (f) {
+                if (f.key === '地点' && !f.value) {
+                    return { key: f.key, value: self.data.cityList[idx], conf: 1, source: '常驻城市(登录设置)', editable: true };
+                }
+                return f;
+            });
+            self.setData({ fields: fields });
+        }
         this.setData({ cityIndex: idx });
     },
 

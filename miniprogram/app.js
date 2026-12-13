@@ -1,13 +1,16 @@
 /**
- * 小程序入口（纯本地架构）
+ * 小程序入口
  * ============================================================
- * 对应《同行软件设计方案》：纯本地、零后端、不上传数据。
- * 本文件不再引入 cloud.js，不维护云端会话与微信分享邀请；
- * 仅做本地状态初始化与身份（演示多人切换，全部存本机）。
+ * 架构：本地为主 + 启动登录门禁。
+ *   - 启动先经 pages/login 登录（微信官方 wx.login 拿 code，仅作本机标识，不上传）。
+ *   - 登录态、行程、灵感、方案等全部存本机 utils/local-store.js，零后端、不上传数据。
+ *   - 不依赖 WorkBuddy 云端 SDK：走"自己 AppID 正式发布"路线时，云端会话不可用，
+ *     因此登录改为本地建档，任何 AppID 均可发布。
  *
  * 依赖：utils/local-store.js（唯一数据入口）。
  */
 var store = require('./utils/local-store');
+var LOGIN_KEY = 'tongxing-login-flag';   // 登录态标记（本地 Storage）
 
 App({
     globalData: {
@@ -15,14 +18,12 @@ App({
     },
 
     onLaunch: function () {
-        // 首次启动即初始化本地全量状态（含老数据补默认值）
         var st = store.getState();
-        // 首次落盘，确保快照/导出有内容
         store.flush();
         this.globalData.state = st;
     },
 
-    /** 读取本地状态（页面统一走这里，避免各页各自 require 造成句柄不一致） */
+    /** 读取本地状态（页面统一走这里，避免各自 require 造成句柄不一致） */
     getState: function () {
         return store.getState();
     },
@@ -30,6 +31,43 @@ App({
     /** 保存状态（patch 合入 + 防抖落盘） */
     save: function (patch) {
         return store.save(patch);
+    },
+
+    /** 是否已登录：状态里的 auth.loggedIn 为准 */
+    isLoggedIn: function () {
+        var st = store.getState();
+        return !!(st.auth && st.auth.loggedIn);
+    },
+
+    /**
+     * 本地登录建档：wx.login 的 code 仅作本机凭证，不上传、不换 openid。
+     * @param {object} o {code, name, city, guest}
+     */
+    doLogin: function (o) {
+        o = o || {};
+        var name = String(o.name || '旅行者').slice(0, 12);
+        var city = o.city || '杭州';
+        var st = store.getState();
+        st.profile = { name: name, emoji: (st.profile && st.profile.emoji) || '🧳' };
+        st.settings = st.settings || {};
+        st.settings.defaultCity = city;
+        st.auth = {
+            loggedIn: true,
+            code: o.code || '',
+            guest: !!o.guest,
+            loginAt: new Date().toISOString(),
+        };
+        try { wx.setStorageSync(LOGIN_KEY, 1); } catch (e) { /* 忽略 */ }
+        store.save({ profile: st.profile, settings: st.settings, auth: st.auth });
+        return st.profile;
+    },
+
+    /** 退出登录：仅清登录态，业务数据保留 */
+    logout: function () {
+        var st = store.getState();
+        st.auth = { loggedIn: false, code: '', guest: false, loginAt: '' };
+        try { wx.removeStorageSync(LOGIN_KEY); } catch (e) { /* 忽略 */ }
+        store.save({ auth: st.auth });
     },
 
     /** 本地身份：修改名字/头像，仅存本机 */

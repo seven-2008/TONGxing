@@ -1,5 +1,5 @@
 {
-  "description": "WorkBuddy 原生微信小程序基础模板",
+  "description": "同行旅行助手 - 纯本地旅行规划工作台",
   "packOptions": {
     "ignore": [
       {
@@ -18,6 +18,6 @@
   },
   "compileType": "miniprogram",
   "appid": "touristappid",
-  "projectname": "workbuddy-native-basic",
+  "projectname": "同行旅行助手",
   "miniprogramRoot": "./"
 }

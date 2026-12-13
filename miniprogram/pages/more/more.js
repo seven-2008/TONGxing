@@ -88,6 +88,19 @@ Page({
         });
     },
 
+    /** 退出登录：清登录态，回到启动登录页（业务数据保留） */
+    logout: function () {
+        var self = this;
+        wx.showModal({
+            title: '退出登录', content: '退出后需重新登录；本机数据不会删除。确定退出？',
+            success: function (res) {
+                if (!res.confirm) return;
+                getApp().logout();
+                wx.reLaunch({ url: '/pages/login/login' });
+            },
+        });
+    },
+
     /** 重置（恢复出厂，快照保留） */
     reset: function () {
         var self = this;

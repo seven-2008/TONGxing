@@ -1,0 +1,60 @@
+<view class="login-page">
+    <!-- 品牌区 -->
+    <view class="brand">
+        <view class="brand-logo">🧳</view>
+        <text class="brand-name">同行旅行助手</text>
+        <text class="brand-slogan">说走就走，同行无忧</text>
+    </view>
+
+    <!-- 已登录：直接进入 -->
+    <block wx:if="{{loggedIn}}">
+        <view class="card">
+            <view class="avatar-row">
+                <text class="avatar">{{profile.emoji}}</text>
+                <view class="avatar-info">
+                    <text class="hello">欢迎回来，{{profile.name}}</text>
+                    <text class="sub">微信登录已完成 · 数据仅存本机</text>
+                </view>
+            </view>
+            <view class="city-row">
+                <text class="city-label">常驻城市</text>
+                <picker mode="selector" range="{{cityList}}" value="{{defaultCityIndex}}" bindchange="onCityChange">
+                    <view class="city-pick">{{defaultCity}} ▾</view>
+                </picker>
+            </view>
+            <button class="btn-primary" bindtap="enter">进入工作台</button>
+            <text class="link" bindtap="logout">退出登录 / 切换账号</text>
+        </view>
+    </block>
+
+    <!-- 未登录：登录表单 -->
+    <block wx:else>
+        <view class="card">
+            <text class="card-title">微信登录</text>
+            <text class="card-sub">一点进去先登录，行程与方案只属于你本机</text>
+
+            <view class="field">
+                <text class="field-label">昵称</text>
+                <input class="field-input" value="{{nickName}}" bindinput="onNickInput" placeholder="给自己起个名字" maxlength="12" />
+            </view>
+
+            <view class="field">
+                <text class="field-label">常驻城市（用于默认城市分析）</text>
+                <picker mode="selector" range="{{cityList}}" value="{{defaultCityIndex}}" bindchange="onCityChange">
+                    <view class="city-pick">{{defaultCity}} ▾</view>
+                </picker>
+            </view>
+
+            <button class="btn-primary" loading="{{loggingIn}}" disabled="{{loggingIn}}" bindtap="onWechatLogin">
+                {{loggingIn ? '正在登录…' : '微信一键登录'}}
+            </button>
+            <text class="err" wx:if="{{loginError}}">{{loginError}}</text>
+            <text class="link" bindtap="guestEnter">先随便看看（游客体验）</text>
+        </view>
+    </block>
+
+    <view class="foot">
+        <text class="foot-line">登录仅用微信官方 wx.login 授权，不读取你的好友、头像与手机号。</text>
+        <text class="foot-line">所有行程、灵感与方案数据只保存在本机，不上传服务器。</text>
+    </view>
+</view>

@@ -33,7 +33,8 @@ function defaultState() {
         orders: [],                                   // 订单管理：{id,title,amount,status,source}
         weatherCache: {},                             // 天气缓存：{city:{fetchedAt,data}}
         archives: [],                                 // 历史归档：{id,trip,finalPlan,timeline,createdAt}
-        settings: { autoBackup: true, lastBackupAt: '' },
+        settings: { autoBackup: true, lastBackupAt: '', defaultCity: '杭州' },
+        auth: { loggedIn: false, code: '', loginAt: '', guest: false },   // 本地登录态：wx.login code 仅作本机标识，不上传
     };
 }
 
