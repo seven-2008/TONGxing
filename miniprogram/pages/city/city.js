@@ -5,10 +5,17 @@
  *   出行时间分析 / 路况风险分析 / 跨城市对比。
  *
  * 天气来源（按优先级）：实时定位天气 > 本机缓存 > 内置示例。
- *   - 进入页面自动请求定位授权，获取当前位置后拉实时天气并展示；
+ *   - onLoad 自动定位 → 反向地理编码 → 拉实时天气并展示；
+ *   - onShow 若本次会话无实时结果，用 weatherCache 最新一条兜底；
  *   - 拒绝授权 / 定位失败 / 网络失败时，自动回退到缓存或内置示例，
- *     并在界面如实标注来源，不冒充实时；
+ *     并以「实时 / 缓存 / 示例」三态徽章如实标注来源，不冒充实时；
  *   - 报价为内置参考价，非实时成交价。
+ *
+ * 定位链路已与首页对齐四点：
+ *   1) 进页面缓存兜底（onShow）；2) 缓存取 fetchedAt 最新一条；
+ *   3) 三态徽章；4) 权限拒绝行内提示 +「去设置」入口，不弹窗。
+ * 城市页独有能力全部保留：五 tab 画像 / 实况补充 / 跨城对比 /
+ *   城市切换 / 报价转订单 / 手动重新定位。
  *
  * 依赖：local-store（状态与缓存）、city-profiles（画像与内置坐标）、weather-api（定位与天气）。
  */
@@ -24,16 +31,18 @@ Page({
         tab: 'weather',      // weather | price | time | road | compare
         compareRows: [],
 
-        // 定位状态（默认未开启）
-        locating: false,     // 正在定位/拉取中
-        locationLabel: '未开启定位',  // 当前位置描述（城市或经纬度）
-        locationSource: '',  // 位置来源：实时定位 / 内置坐标匹配（离线回退） / 定位失败·已回退
-        geoError: '',        // 错误提示（拒绝时引导去设置）
-        weatherLive: false,  // 当前展示的是否为实时天气
+        // 定位状态
+        locating: false,               // 正在定位/拉取中
+        locationLabel: '未开启定位',   // 当前位置描述（城市或经纬度）
+        locationSource: '',            // 位置来源：实时定位 / 内置坐标匹配 / 本机天气缓存（离线兜底）
+        geoError: '',                  // 行内错误提示
+        geoDenied: false,              // 是否权限被拒（决定「去设置」入口是否显示）
+        weatherLive: false,            // 当前展示的是否为实时天气
+        weatherBadge: '示例',          // 徽章：实时 / 缓存 / 示例（与首页一致）
         weatherSource: '内置示例·非实时',
-        currentInfo: null,   // 实时实况补充 {temp, humidity, wind}
+        currentInfo: null,             // 实时实况补充 {temp, humidity, wind}
 
-        // 展示用天气（初始为内置示例，实时到达后被替换）
+        // 展示用天气（初始为内置示例，实时/缓存到达后被替换）
         weatherView: {
             'Day 1': { icon: '☀', label: '晴', temp: '8~15°C', rain: 0.1, tip: '适合湖边步行', source: '内置示例·非实时' },
             'Day 2': { icon: '☂', label: '小雨', temp: '6~11°C', rain: 0.8, tip: '降雨概率 80%，户外建议调整', source: '内置示例·非实时' },
@@ -58,20 +67,31 @@ Page({
     },
 
     /**
+     * 切回页面时用缓存兜底（与首页一致）：
+     * 仅当本次会话无实时天气且未在定位中才执行，避免与 onLoad 的 autoLocate 竞态。
+     */
+    onShow: function () {
+        if (!this.data.weatherLive && !this.data.locating) this.loadWeatherFromCache();
+    },
+
+    /**
      * 按城市构造画像并刷新展示。
-     * 天气优先级：本会话实时结果 > 本机缓存 > 内置示例。
+     * 天气优先级：本会话实时结果 > 本机缓存 > 内置示例；徽章随之标为实时/缓存/示例。
      */
     build: function (city) {
         var st = store.getState();
         var live = this._weatherMap[city];
         var cached = st.weatherCache && st.weatherCache[city];
-        var weather, source, current = null, isLive = false;
+        var weather, source, badge, current = null, isLive = false;
         if (live) {
             weather = live.data; source = live.source; current = live.current || null; isLive = !!live.live;
+            badge = isLive ? '实时' : '缓存';
         } else if (cached && cached.data) {
-            weather = cached.data; source = cached.source || '本机天气缓存';
+            weather = cached.data; source = (cached.source || '本机天气缓存') + '（缓存）';
+            badge = '缓存';
         } else {
             weather = this.data.demoWeather; source = '内置示例·非实时';
+            badge = '示例';
         }
         var profile = cityProfiles.buildProfile(city, weather, {
             timeWindows: (st.members || []).reduce(function (acc, m) {
@@ -85,9 +105,40 @@ Page({
             weatherView: weather,
             weatherSource: source,
             weatherLive: isLive,
+            weatherBadge: badge,
             currentInfo: current,
         });
         this.buildCompare();
+    },
+
+    /**
+     * 从本机 weatherCache 取 fetchedAt 最新的一条天气兜底（与首页一致）。
+     * 缓存一律标为「缓存」，不冒充实时；把对应城市加入列表并选中，
+     * 复用 build() 保持城市画像与五 tab 完整。
+     */
+    loadWeatherFromCache: function () {
+        var st = store.getState();
+        var cache = st.weatherCache || {};
+        var best = null, bestCity = '';
+        Object.keys(cache).forEach(function (city) {
+            var v = cache[city];
+            if (!v || !v.data) return;
+            if (!best || (v.fetchedAt || 0) > (best.fetchedAt || 0)) {
+                best = v; bestCity = city;
+            }
+        });
+        if (!best) return;
+        var list = this.data.cityList.slice();
+        var idx = list.indexOf(bestCity);
+        if (idx < 0) { list.unshift(bestCity); idx = 0; }
+        this.setData({
+            cityList: list,
+            cityIndex: idx,
+            locationLabel: this.data.locationLabel && this.data.locationLabel !== '未开启定位'
+                ? this.data.locationLabel : bestCity,
+            locationSource: '本机天气缓存（离线兜底）',
+        });
+        this.build(bestCity);
     },
 
     pickCity: function (e) {
@@ -101,7 +152,7 @@ Page({
      */
     autoLocate: function () {
         var self = this;
-        this.setData({ locating: true, geoError: '' });
+        this.setData({ locating: true, geoError: '', geoDenied: false });
         weatherApi.getLocation().then(function (loc) {
             self.setData({ locationLabel: loc.lat.toFixed(3) + ', ' + loc.lon.toFixed(3), locationSource: '定位中…' });
             return weatherApi.reverseGeocode(loc.lat, loc.lon).then(function (geo) {
@@ -124,41 +175,44 @@ Page({
             });
         }).catch(function (err) {
             self.setData({ locating: false });
+            // 与首页一致：失败时先用缓存兜底，再给出提示
+            if (!self.data.weatherLive) self.loadWeatherFromCache();
             self.handleGeoError(err);
         });
     },
 
     /**
-     * 定位/天气失败处理：区分「权限被拒」与「其他失败」。
-     * 权限被拒时弹窗引导去设置；其他失败保持回退数据，不打扰用户。
+     * 定位/天气失败处理（与首页一致）：
+     * 权限被拒改为行内提示 +「去设置」入口，不再弹窗打扰；
+     * 其他失败仅标注来源回退。失败前已由 catch 尝试缓存兜底。
      */
     handleGeoError: function (err) {
-        var self = this;
         err = err || {};
         if (err.code === 'DENIED') {
-            this.setData({ locationLabel: '未开启定位', locationSource: '定位权限被拒绝', geoError: '定位权限被拒绝，当前显示示例/缓存天气' });
-            wx.showModal({
-                title: '需要定位权限',
-                content: '允许后可自动显示您当前位置的实时天气；拒绝则继续使用示例或缓存天气。',
-                confirmText: '去设置',
-                cancelText: '暂不',
-                success: function (r) {
-                    if (r.confirm) {
-                        weatherApi.openLocationSetting().then(function (ok) {
-                            if (ok) self.autoLocate();
-                        });
-                    }
-                },
+            this.setData({
+                locationLabel: this.data.locationLabel || '未开启定位',
+                locationSource: '定位权限被拒绝',
+                geoDenied: true,
+                geoError: '定位权限被拒绝，显示缓存/示例天气',
             });
         } else {
-            var msg = err.message || '定位或天气获取失败';
-            this.setData({ locationSource: '定位失败·已回退', geoError: msg + '，当前显示示例/缓存天气' });
+            this.setData({
+                geoDenied: false,
+                locationSource: '定位失败·已回退',
+                geoError: (err.message || '定位或天气获取失败') + '，显示缓存/示例天气',
+            });
         }
     },
 
-    /** 手动重新定位（顶部按钮） */
-    relocate: function () {
-        this.autoLocate();
+    /** 手动重新定位（状态条按钮） */
+    relocate: function () { this.autoLocate(); },
+
+    /** 权限被拒后去设置页授权，成功则重新定位（与首页一致） */
+    goLocationSetting: function () {
+        var self = this;
+        weatherApi.openLocationSetting().then(function (ok) {
+            if (ok) self.autoLocate();
+        });
     },
 
     /** 跨城市对比：为 3 个代表性城市构造画像后组织成表 */

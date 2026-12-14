@@ -17,14 +17,21 @@
     width: 14rpx; height: 14rpx; border-radius: 50%; margin-right: 12rpx; flex: none;
 }
 .loc-dot.live { background: #0e7c66; }
+.loc-dot.cache { background: #2b6cb0; }
 .loc-dot.wait { background: #b7791f; }
 .loc-dot.off { background: #c8ccd2; }
 .loc-title { flex: 1; font-size: 26rpx; color: #1f2329; font-weight: 600; }
 .loc-badge { margin-left: 10rpx; padding: 4rpx 12rpx; border-radius: 20rpx; font-size: 20rpx; }
 .loc-badge.live { background: #e8f8ef; color: #0e7c66; }
+.loc-badge.cache { background: #e8f1fb; color: #2b6cb0; }
 .loc-badge.off { background: #f0f2f5; color: #8a9099; }
 .loc-sub { display: block; margin-top: 8rpx; font-size: 21rpx; color: #8a9099; }
-.loc-err { display: block; margin-top: 6rpx; font-size: 21rpx; color: #c0392b; }
+.loc-err-row { display: flex; align-items: center; margin-top: 6rpx; }
+.loc-err { flex: 1; font-size: 21rpx; color: #c0392b; }
+.loc-fix {
+    margin-left: 12rpx; padding: 4rpx 16rpx; border-radius: 16rpx;
+    background: #fdeaea; color: #c0392b; font-size: 20rpx; font-weight: 600;
+}
 .loc-btn {
     padding: 12rpx 18rpx; border-radius: 10rpx; background: #e8f1fb;
     color: #2b6cb0; font-size: 23rpx; font-weight: 600; white-space: nowrap;

@@ -4,16 +4,19 @@
         <text class="hero-s">天气 · 报价 · 时间 · 路况 —— 支撑方案决策，也可独立查看</text>
     </view>
 
-    <!-- 实时定位状态条：自动定位 + 授权提示 + 失败回退提示 -->
+    <!-- 实时定位状态条：自动定位 + 三态徽章 + 行内授权提示 + 失败回退提示 -->
     <view class="loc-bar">
         <view class="loc-main">
             <view class="loc-row">
-                <text class="loc-dot {{weatherLive ? 'live' : (locating ? 'wait' : 'off')}}"></text>
+                <text class="loc-dot {{weatherBadge === '实时' ? 'live' : (weatherBadge === '缓存' ? 'cache' : (locating ? 'wait' : 'off'))}}"></text>
                 <text class="loc-title">{{locating ? '正在定位并同步天气…' : locationLabel}}</text>
-                <text class="loc-badge {{weatherLive ? 'live' : 'off'}}">{{weatherLive ? '实时' : '离线'}}</text>
+                <text class="loc-badge {{weatherBadge === '实时' ? 'live' : (weatherBadge === '缓存' ? 'cache' : 'off')}}">{{weatherLive ? '实时' : weatherBadge}}</text>
             </view>
             <text class="loc-sub">{{locationSource}} · 天气来源：{{weatherSource}}</text>
-            <text class="loc-err" wx:if="{{geoError}}">{{geoError}}</text>
+            <view class="loc-err-row" wx:if="{{geoError}}">
+                <text class="loc-err">{{geoError}}</text>
+                <text class="loc-fix" wx:if="{{geoDenied}}" catchtap="goLocationSetting">去设置</text>
+            </view>
         </view>
         <view class="loc-btn" bindtap="relocate">{{locating ? '定位中' : '重新定位'}}</view>
     </view>
@@ -53,7 +56,7 @@
             <view class="suit suit-{{profile.outdoorSuitability.level}}">
                 户外活动适宜度：{{profile.outdoorSuitability.text}}
             </view>
-            <text class="src">来源说明：进入页面自动定位并展示当地实时天气（Open-Meteo）；拒绝授权或网络失败时回退到本机缓存或内置示例，并标注「离线」。方案影响：降雨概率高的线路在评分模型中降分，并提供室内备选。</text>
+            <text class="src">来源说明：进入页面自动定位并展示当地实时天气（Open-Meteo）；拒绝授权或网络失败时回退到本机缓存或内置示例，状态条以「实时/缓存/示例」三态徽章如实标注。方案影响：降雨概率高的线路在评分模型中降分，并提供室内备选。</text>
         </view>
     </block>
 
