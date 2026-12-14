@@ -9,6 +9,29 @@
         </view>
     </view>
 
+    <!-- 当前位置天气概览（点击进入重新定位） -->
+    <view class="card weather-card" bindtap="relocate">
+        <view class="wc-head">
+            <text class="wc-title">📍 {{locationLabel || (locating ? '正在定位…' : '当前位置天气')}}</text>
+            <text class="wc-badge {{weatherLive ? 'live' : ''}}">{{weatherLive ? '实时' : weatherBadge}}</text>
+        </view>
+        <view class="wc-body" wx:if="{{weatherToday}}">
+            <text class="wc-icon">{{weatherToday.icon}}</text>
+            <view class="wc-info">
+                <text class="wc-cond">{{weatherToday.label}} · {{weatherToday.temp}}</text>
+                <text class="wc-tip">{{weatherToday.tip}}</text>
+            </view>
+        </view>
+        <view class="wc-body wc-empty" wx:elif="{{locating}}">
+            <text class="wc-tip">正在获取当前位置的实时天气…</text>
+        </view>
+        <view class="wc-src">{{weatherSource || '内置示例·非实时'}}</view>
+        <view class="wc-foot" wx:if="{{geoError}}">
+            <text class="wc-err">{{geoError}}</text>
+            <text class="wc-fix" catchtap="goLocationSetting">去设置</text>
+        </view>
+    </view>
+
     <!-- 已确定方案 -->
     <view class="card final-card" wx:if="{{finalPlan}}" bindtap="goTab" data-url="/pages/plan/plan">
         <text class="card-title">已确定方案</text>

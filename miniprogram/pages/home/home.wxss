@@ -43,3 +43,26 @@
 .loop-info { flex: 1; margin-left: 20rpx; }
 .loop-name { display: block; font-size: 26rpx; font-weight: 600; color: #1f2329; }
 .loop-desc { display: block; margin-top: 4rpx; font-size: 22rpx; color: #8a9099; }
+
+/* 当前位置天气概览（v2.6） */
+.weather-card { position: relative; }
+.wc-head { display: flex; align-items: center; justify-content: space-between; }
+.wc-title { font-size: 28rpx; font-weight: 700; color: #1f2329; }
+.wc-badge {
+    padding: 4rpx 16rpx; border-radius: 20rpx;
+    background: #f0f2f5; color: #8a9099; font-size: 20rpx;
+}
+.wc-badge.live { background: #e8f8ef; color: #0e7c66; }
+.wc-body { display: flex; align-items: center; margin-top: 16rpx; }
+.wc-icon { margin-right: 20rpx; font-size: 56rpx; }
+.wc-info { flex: 1; }
+.wc-cond { display: block; font-size: 30rpx; font-weight: 600; color: #0e7c66; }
+.wc-tip { display: block; margin-top: 6rpx; font-size: 22rpx; color: #8a9099; }
+.wc-empty { padding: 12rpx 0; }
+.wc-src { display: block; margin-top: 10rpx; font-size: 20rpx; color: #a8adb5; }
+.wc-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 12rpx; padding-top: 12rpx; border-top: 1rpx solid #f0f2f5;
+}
+.wc-err { flex: 1; font-size: 21rpx; color: #d97706; }
+.wc-fix { padding: 6rpx 18rpx; border-radius: 18rpx; background: #e8f1fb; color: #2b6cb0; font-size: 21rpx; }

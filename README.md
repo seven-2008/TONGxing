@@ -41,7 +41,7 @@
 - **SDK**：无。不依赖 `@tencent-ai/workbuddy-cloud-sdk`。
 - **后端**：核心旅行功能零后端（数据存本机 `wx.Storage`）；**好友、一起规划与共同编辑用微信云开发**（`cloudfunctions/friend` + `cloudfunctions/trip` + `cloudfunctions/codoc` 三个云函数，五个集合，个人主体可开通免费额度）。未开通云环境时这三项提示不可用，其余功能不受影响。
 - **内置数据**：城市坐标与参考报价库固化在 `utils/city-profiles.js`。
-- **实时定位天气**：城市页进入即请求定位（`utils/weather-api.js`），展示当地实时天气（Open-Meteo 公开 API，无需密钥）。需后台配置 2 个 request 合法域名 `api.open-meteo.com`、`api.bigdatacloud.net`；拒绝授权或失败时自动回退到本机缓存/内置示例并标注来源，不影响其余功能。
+- **实时定位天气**：首页与城市页进入即请求定位（共用 `utils/weather-api.js`）。首页 hero 下展示「当前位置天气概览」卡片（今日天气摘要 + 实时/缓存/示例徽章 + 来源），城市页展示完整五 tab 城市画像。天气来自 Open-Meteo 公开 API（无需密钥），两页共用 `weatherCache`（断网可回退）。需后台配置 2 个 request 合法域名 `api.open-meteo.com`、`api.bigdatacloud.net`；拒绝授权或失败时自动回退缓存/内置示例并标注来源，不影响其余功能。
 
 ---
 
