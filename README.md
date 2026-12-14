@@ -41,6 +41,7 @@
 - **SDK**：无。不依赖 `@tencent-ai/workbuddy-cloud-sdk`。
 - **后端**：核心旅行功能零后端（数据存本机 `wx.Storage`）；**好友、一起规划与共同编辑用微信云开发**（`cloudfunctions/friend` + `cloudfunctions/trip` + `cloudfunctions/codoc` 三个云函数，五个集合，个人主体可开通免费额度）。未开通云环境时这三项提示不可用，其余功能不受影响。
 - **内置数据**：城市坐标与参考报价库固化在 `utils/city-profiles.js`。
+- **实时定位天气**：城市页进入即请求定位（`utils/weather-api.js`），展示当地实时天气（Open-Meteo 公开 API，无需密钥）。需后台配置 2 个 request 合法域名 `api.open-meteo.com`、`api.bigdatacloud.net`；拒绝授权或失败时自动回退到本机缓存/内置示例并标注来源，不影响其余功能。
 
 ---
 
@@ -98,7 +99,7 @@ npm install                    # 首次或依赖变更时执行
 ├── icons/                     # PWA 图标与网址二维码
 ├── miniprogram/               # 微信小程序工程（本地为主 + 好友/协同规划/共同编辑云开发）
 │   ├── app.js / app.json      # 入口（本地状态初始化 + 云开发 init）与 11 页注册
-│   ├── utils/                 # local-store / extract / city-profiles / plan-engine（纯本地）+ cloud-api（好友）+ trip-api（协同规划）+ codoc-api（共同编辑）
+│   ├── utils/                 # local-store / extract / city-profiles / plan-engine（纯本地）+ cloud-api（好友）+ trip-api（协同规划）+ codoc-api（共同编辑）+ weather-api（定位与实时天气）
 │   ├── cloudfunctions/friend/ # 好友系统云函数（微信云开发，action 分发）
 │   ├── cloudfunctions/trip/   # 协同规划云函数（行程码共享、一人一票、创建者确定）
 │   ├── cloudfunctions/codoc/  # 共同编辑云函数（轻量 LWW、opId 幂等、墓碑删除）

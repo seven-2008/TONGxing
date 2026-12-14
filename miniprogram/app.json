@@ -53,5 +53,13 @@
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json",
-  "lazyCodeLoading": "requiredComponents"
+  "lazyCodeLoading": "requiredComponents",
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于自动获取您当前位置，展示当地实时天气"
+    }
+  },
+  "requiredPrivateInfos": [
+    "getLocation"
+  ]
 }

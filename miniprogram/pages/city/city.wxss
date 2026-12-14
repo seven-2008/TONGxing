@@ -5,6 +5,31 @@
 .hero-t { display: block; font-size: 36rpx; font-weight: 700; }
 .hero-s { display: block; margin-top: 12rpx; font-size: 22rpx; opacity: 0.92; line-height: 1.5; }
 
+/* 实时定位状态条 */
+.loc-bar {
+    margin-top: 24rpx; padding: 20rpx 22rpx; border-radius: 14rpx;
+    background: #ffffff; border: 2rpx solid #eef0f2;
+    display: flex; align-items: center; gap: 16rpx;
+}
+.loc-main { flex: 1; min-width: 0; }
+.loc-row { display: flex; align-items: center; }
+.loc-dot {
+    width: 14rpx; height: 14rpx; border-radius: 50%; margin-right: 12rpx; flex: none;
+}
+.loc-dot.live { background: #0e7c66; }
+.loc-dot.wait { background: #b7791f; }
+.loc-dot.off { background: #c8ccd2; }
+.loc-title { flex: 1; font-size: 26rpx; color: #1f2329; font-weight: 600; }
+.loc-badge { margin-left: 10rpx; padding: 4rpx 12rpx; border-radius: 20rpx; font-size: 20rpx; }
+.loc-badge.live { background: #e8f8ef; color: #0e7c66; }
+.loc-badge.off { background: #f0f2f5; color: #8a9099; }
+.loc-sub { display: block; margin-top: 8rpx; font-size: 21rpx; color: #8a9099; }
+.loc-err { display: block; margin-top: 6rpx; font-size: 21rpx; color: #c0392b; }
+.loc-btn {
+    padding: 12rpx 18rpx; border-radius: 10rpx; background: #e8f1fb;
+    color: #2b6cb0; font-size: 23rpx; font-weight: 600; white-space: nowrap;
+}
+
 .city-pick {
     margin-top: 24rpx; padding: 20rpx 24rpx; border-radius: 14rpx;
     background: #e8f1fb; color: #2b6cb0; font-size: 26rpx; font-weight: 600;
@@ -24,6 +49,11 @@
 .w-body { flex: 1; }
 .w-main { display: block; font-size: 26rpx; color: #1f2329; font-weight: 600; }
 .w-tip { display: block; margin-top: 6rpx; font-size: 23rpx; color: #646a73; }
+
+/* 实时天气实况补充 */
+.cur-row { display: flex; margin-top: 18rpx; padding: 14rpx 16rpx; border-radius: 10rpx; background: #f0f8f5; }
+.cur-item { flex: 1; text-align: center; font-size: 21rpx; color: #0e7c66; }
+.src { display: block; margin-top: 6rpx; font-size: 20rpx; color: #9aa0a8; }
 
 .suit { margin-top: 20rpx; padding: 18rpx 22rpx; border-radius: 12rpx; font-size: 24rpx; }
 .suit-high { background: #e8f8ef; color: #0e7c66; }
