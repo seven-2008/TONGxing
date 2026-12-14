@@ -1,0 +1,119 @@
+<view class="page codoc-page">
+
+    <!-- 云环境异常 -->
+    <view class="card cloud-error" wx:if="{{!cloudOk}}">
+        <text class="ce-title">协同编辑暂不可用</text>
+        <text class="ce-desc">{{errMsg}}</text>
+        <text class="ce-hint">需在微信开发者工具开通「云开发」并上传 cloudfunctions/codoc 云函数。其余功能不受影响。</text>
+    </view>
+
+    <!-- ==================== 列表态 ==================== -->
+    <block wx:if="{{cloudOk && mode === 'list'}}">
+        <view class="back-home" bindtap="goBack">‹ 返回好友</view>
+
+        <!-- 新建协同文档 -->
+        <view class="card cd-new">
+            <text class="cd-h3">新建共同编辑行程</text>
+            <text class="cd-tip">创建后勾选好友，即可一起逐条编辑同一份行程，改动几秒内互相同步。</text>
+            <input class="cd-input" value="{{newTitle}}" maxlength="60" placeholder="行程标题，如「国庆川西自驾」" bindinput="onNewTitleInput" />
+            <text class="cd-sub" wx:if="{{friends.length > 0}}">选择初始成员（可稍后在文档内邀请更多好友）</text>
+            <text class="cd-sub" wx:else>暂无好友可勾选。可先到好友页添加好友，再回来新建。</text>
+            <view class="cd-pick-row" wx:for="{{friends}}" wx:key="openid" data-openid="{{item.openid}}" bindtap="toggleSelect">
+                <text class="cd-pick-av">{{item.emoji || '🧳'}}</text>
+                <text class="cd-pick-name">{{item.name || '旅行者'}}（{{item.code || ''}}）</text>
+                <text class="cd-check {{item._selected ? 'on' : ''}}">{{item._selected ? '✓' : ''}}</text>
+            </view>
+            <view class="cd-primary" bindtap="createDoc">创建并开始编辑</view>
+        </view>
+
+        <!-- 我参与的协同文档 -->
+        <view class="card">
+            <text class="cd-h3">我参与的协同行程（{{docs.length}}）</text>
+            <text class="cd-empty" wx:if="{{docs.length === 0}}">还没有协同行程，点上方创建一个吧</text>
+            <view class="cd-doc-row" wx:for="{{docs}}" wx:key="id" data-id="{{item.id}}" bindtap="openDocById">
+                <text class="cd-doc-ico">📝</text>
+                <view class="cd-doc-info">
+                    <text class="cd-doc-title">{{item.title}}</text>
+                    <text class="cd-doc-meta">{{item.memberCount}} 人 · {{item.itemCount}} 条安排 · {{item.isOwner ? '我创建的' : '参与编辑'}}</text>
+                </view>
+                <text class="cd-arrow">›</text>
+            </view>
+        </view>
+    </block>
+
+    <!-- ==================== 编辑态 ==================== -->
+    <block wx:if="{{cloudOk && mode === 'edit'}}">
+        <!-- 文档头 -->
+        <view class="card cd-head">
+            <view class="cd-head-row">
+                <text class="cd-h3">{{doc.title || '共享行程'}}</text>
+                <text class="cd-owner-badge" wx:if="{{isOwner}}">创建者</text>
+            </view>
+            <text class="cd-sync {{busy ? 'busy' : ''}}">{{syncMsg || '已同步 · 每 3 秒自动刷新'}}</text>
+            <view class="cd-head-ops">
+                <view class="cd-mini" bindtap="manualRefresh">立即刷新</view>
+                <view class="cd-mini" bindtap="renameTitle" wx:if="{{isOwner}}">改标题</view>
+            </view>
+        </view>
+
+        <!-- 成员区 -->
+        <view class="card">
+            <view class="cd-h3-row">
+                <text class="cd-h3">共同编辑成员（{{members.length}}）</text>
+                <picker wx:if="{{isOwner && inviteNames.length > 0}}" mode="selector" range="{{inviteNames}}" bindchange="onInvitePick">
+                    <view class="cd-mini primary">+ 邀请好友</view>
+                </picker>
+            </view>
+            <view class="cd-member-row" wx:for="{{members}}" wx:key="openid">
+                <text class="cd-pick-av">{{item.emoji || '🧳'}}</text>
+                <text class="cd-pick-name">{{item.name || '旅行者'}}{{item.openid === doc.owner ? '（创建者）' : ''}}</text>
+                <view class="cd-mini danger" wx:if="{{isOwner && item.openid !== doc.owner}}" data-openid="{{item.openid}}" data-name="{{item.name}}" bindtap="removeMember">移除</view>
+            </view>
+            <text class="src">成员可共同增删改行程条目；只有创建者能邀请/移除成员、改标题。</text>
+        </view>
+
+        <!-- 行程条目 -->
+        <view class="card">
+            <view class="cd-h3-row">
+                <text class="cd-h3">行程安排（{{items.length}}）</text>
+                <view class="cd-mini primary" bindtap="beginAdd">+ 添加一条</view>
+            </view>
+            <text class="cd-empty" wx:if="{{items.length === 0}}">还没有安排，点「+ 添加一条」开始共同编辑</text>
+
+            <view class="cd-item" wx:for="{{items}}" wx:key="id">
+                <view class="cd-item-main" data-id="{{item.id}}" bindtap="beginEdit">
+                    <text class="cd-item-time">{{item.day || '未设日期'}} {{item.time}}</text>
+                    <text class="cd-item-title">{{item.title}}</text>
+                    <text class="cd-item-place" wx:if="{{item.place}}">📍 {{item.place}}</text>
+                    <text class="cd-item-note" wx:if="{{item.note}}">{{item.note}}</text>
+                    <text class="cd-item-editor" wx:if="{{item.editor}}">最后编辑：{{item.editor}}</text>
+                </view>
+                <view class="cd-mini danger" data-id="{{item.id}}" bindtap="deleteItem">删除</view>
+            </view>
+        </view>
+
+        <!-- 编辑草稿 -->
+        <view class="card cd-editor" wx:if="{{editing}}">
+            <text class="cd-h3">{{editingIsNew ? '新增安排' : '编辑安排'}}</text>
+            <input class="cd-input" value="{{editing.title}}" data-field="title" maxlength="120" placeholder="安排内容（必填）" bindinput="onEditInput" />
+            <view class="cd-edit-row">
+                <input class="cd-input half" value="{{editing.day}}" data-field="day" maxlength="40" placeholder="日期/天数" bindinput="onEditInput" />
+                <input class="cd-input half" value="{{editing.time}}" data-field="time" maxlength="40" placeholder="时间" bindinput="onEditInput" />
+            </view>
+            <input class="cd-input" value="{{editing.place}}" data-field="place" maxlength="120" placeholder="地点（选填）" bindinput="onEditInput" />
+            <input class="cd-input" value="{{editing.note}}" data-field="note" maxlength="500" placeholder="备注（选填）" bindinput="onEditInput" />
+            <view class="cd-edit-ops">
+                <view class="cd-mini" bindtap="cancelEdit">取消</view>
+                <view class="cd-primary" bindtap="saveEdit">保存并同步</view>
+            </view>
+        </view>
+
+        <!-- 退出 -->
+        <view class="card" wx:if="{{!isOwner}}">
+            <view class="cd-mini danger block" bindtap="leaveDoc">退出协同编辑</view>
+        </view>
+    </block>
+
+    <!-- 加载态 -->
+    <view class="empty" wx:if="{{loading && cloudOk}}">加载中…</view>
+</view>

@@ -17,7 +17,7 @@ Page({
             { name: '确认归档', desc: '一键确定 + 回看' },
         ],
         finalPlan: null,
-        privacy: '纯本地 · 零后端 · 不上传数据',
+        privacy: '本地为主 · 协同可选',
     },
 
     onShow: function () { this.load(); },

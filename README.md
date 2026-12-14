@@ -2,9 +2,13 @@
 
 > 多人协同开发项目。一个面向旅行的高保真原型 + 微信小程序，覆盖行程规划、今日安排、同行好友协作、AI 理解工作台与作品说明。
 
-**文档版本**：v2.0 ｜ **最后更新**：2026-12-13 ｜ **维护方式**：前端 / 后端 / 数据库 / 测试四角色分工，改动必须登记 `CHANGELOG.md`。
+**文档版本**：v2.3 ｜ **最后更新**：2026-12-14 ｜ **维护方式**：前端 / 后端 / 数据库 / 测试四角色分工，改动必须登记 `CHANGELOG.md`。
 
 > **v2.0 重大变更（2026-12-13）**：小程序按《“同行”软件设计方案》**大改为纯本地架构**——移除微信登录、云端数据库与好友系统，全部数据仅存本机 `wx.Storage`。产品名「同行旅行助手」不变。核心功能从"行程清单"升级为"可行旅游方案生成"（硬约束过滤 + 7 维加权评分 + 候选方案 + 结果解释），并新增城市分析（天气/报价/时间/路况）、方案对比确认、变化应对红字联动。网页版不受影响，仍是独立的旧架构应用。
+>
+> **v2.2 / v2.3 增量（2026-12-13 ~ 14）**：在纯本地基础上恢复两项**可选**云端能力——`friend` 云函数（微信云开发真好友）与 `trip` 云函数（**一起规划**：行程码共享候选方案、一人一票投票、创建者统一确定）。
+>
+> **好友共同编辑增量（2026-12-14）**：好友功能新增 `codoc` 云函数 + `pages/codoc`，好友之间可围绕同一份行程文档**逐条共同编辑**（类腾讯文档的轻量版：条目级 LWW 冲突合并、opId 幂等、墓碑删除、3 秒轮询同步，零外部依赖）。仅改好友功能，其余功能/界面/数据结构/交互保持不变。默认旅行功能仍零后端、数据只存本机；只有主动加好友、创建/加入协同行程或使用共同编辑时才用云端。
 
 **代码仓库**：`https://github.com/seven-2008/TONGxing.git`。`main` 为唯一基准，所有后续开发均在本项目目录内按角色建分支进行，完成后经 PR 合并回 `main`（详见 `Git协作流程.md`）。
 
@@ -17,7 +21,7 @@
 | 网页版（原型） | `index.html`、`login.html` | 已上线：`https://tongxing-travel-47718.app.workbuddy.host/?sharecode=LG4LQVMF3L` |
 | 微信小程序 | `miniprogram/` | 应用卡 `wbapp_RRZOiUBMETpjbrHojU26BA`，当前未发布（试用版） |
 
-> **重要**：网页版与小程序是两套独立应用，数据互不相通。网页版数据存浏览器本地（旧云端架构）；小程序 v2.0 为纯本地架构，数据只存本机 `wx.Storage`，不使用云数据库、不上传、不跨设备同步。
+> **重要**：网页版与小程序是两套独立应用，数据互不相通。网页版数据存浏览器本地（旧云端架构）；小程序 v2.3 默认纯本地，数据只存本机 `wx.Storage`；好友关系与协同行程仅在用户主动使用时写入微信云开发，不静默上传。
 
 ---
 
@@ -31,11 +35,11 @@
   - 云 SDK `@tencent-ai/workbuddy-cloud-sdk`（`js/cloud.js` 引用，线上环境注入）。
 - **图标**：`icons/` 下 PNG（PWA 安装图标与二维码）。
 
-### 微信小程序（v2.1 本地 + 好友云开发）
+### 微信小程序（v2.3 本地为主 + 好友与协同规划云开发）
 - **开发工具**：微信开发者工具，或 WorkBuddy 应用卡预览。
 - **Node.js**：≥ 16（仅跑冒烟测试时需要）。
 - **SDK**：无。不依赖 `@tencent-ai/workbuddy-cloud-sdk`。
-- **后端**：核心旅行功能零后端（数据存本机 `wx.Storage`）；**好友功能用微信云开发**（`cloudfunctions/friend` 云函数 + 三个集合，个人主体可开通免费额度）。未开通云环境时好友页提示暂不可用，其余功能不受影响。
+- **后端**：核心旅行功能零后端（数据存本机 `wx.Storage`）；**好友、一起规划与共同编辑用微信云开发**（`cloudfunctions/friend` + `cloudfunctions/trip` + `cloudfunctions/codoc` 三个云函数，五个集合，个人主体可开通免费额度）。未开通云环境时这三项提示不可用，其余功能不受影响。
 - **内置数据**：城市坐标与参考报价库固化在 `utils/city-profiles.js`。
 
 ---
@@ -92,11 +96,13 @@ npm install                    # 首次或依赖变更时执行
 │   ├── pwa.js                 # PWA 安装
 │   └── qrcode.min.js          # 二维码库
 ├── icons/                     # PWA 图标与网址二维码
-├── miniprogram/               # 微信小程序工程（v2.1 本地 + 好友云开发）
-│   ├── app.js / app.json      # 入口（本地状态初始化 + 云开发 init）与 10 页注册
-│   ├── utils/                 # local-store / extract / city-profiles / plan-engine（纯本地）+ cloud-api（好友云调用）
+├── miniprogram/               # 微信小程序工程（本地为主 + 好友/协同规划/共同编辑云开发）
+│   ├── app.js / app.json      # 入口（本地状态初始化 + 云开发 init）与 11 页注册
+│   ├── utils/                 # local-store / extract / city-profiles / plan-engine（纯本地）+ cloud-api（好友）+ trip-api（协同规划）+ codoc-api（共同编辑）
 │   ├── cloudfunctions/friend/ # 好友系统云函数（微信云开发，action 分发）
-│   ├── pages/                 # 10 页：登录/首页/方案/城市/好友/更多/灵感/时间轴/归档/说明
+│   ├── cloudfunctions/trip/   # 协同规划云函数（行程码共享、一人一票、创建者确定）
+│   ├── cloudfunctions/codoc/  # 共同编辑云函数（轻量 LWW、opId 幂等、墓碑删除）
+│   ├── pages/                 # 11 页：登录/首页/方案/城市/好友/共同编辑/更多/灵感/时间轴/归档/说明
 │   ├── icons/                 # tabBar 图标
 │   └── 真机验证步骤.md         # 发布与真机验收手册
 ├── docs/                      # 团队协作文档（本目录）
@@ -117,10 +123,10 @@ npm install                    # 首次或依赖变更时执行
 
 | 角色 | 主要文件 |
 |---|---|
-| 前端 | `index.html`、`login.html`、`css/`、`js/app.js`、`js/data.js`、小程序 v2.0 `pages/**` |
-| 后端 / 引擎 | 小程序 v2.0 `utils/local-store.js`、`extract.js`、`city-profiles.js`、`plan-engine.js`（纯本地，无云端） |
-| 数据库 | 网页版旧云端表（历史遗留）；小程序 v2.0 无云数据库，数据存本机 JSON（变更见 CHANGELOG） |
-| 测试 | `miniprogram/真机验证步骤.md`、静态校验脚本、`plan-engine.js` 本地冒烟测试 |
+| 前端 | `index.html`、`login.html`、`css/`、`js/app.js`、`js/data.js`、小程序 `pages/**` |
+| 后端 / 引擎 | 本地引擎 `utils/local-store.js`、`extract.js`、`city-profiles.js`、`plan-engine.js`；云函数 `cloudfunctions/friend`、`cloudfunctions/trip`、`cloudfunctions/codoc` |
+| 数据库 | 本机 JSON（local-store）+ 微信云开发 4 集合（`tx_profiles`/`tx_requests`/`tx_friendships`/`tx_trips`，变更见 CHANGELOG） |
+| 测试 | `miniprogram/真机验证步骤.md`、静态校验脚本、`plan-engine.js` 本地冒烟测试、trip 云函数内存 mock 测试 |
 
 > 说明：出于线上部署稳定性，物理目录不做搬移；角色以文档映射方式划分。
 

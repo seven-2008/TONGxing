@@ -100,6 +100,18 @@
             </view>
             <text class="src">好友关系保存在微信云开发数据库，可跨设备、跨微信账号同步。删除会同时解除双方关系。</text>
         </view>
+
+        <!-- 共同编辑行程入口（好友间共享 + 共同编辑） -->
+        <view class="card cd-entry" bindtap="goCodoc">
+            <view class="cd-entry-row">
+                <text class="cd-entry-ico">📝</text>
+                <view class="cd-entry-info">
+                    <text class="fx-h3">共同编辑行程</text>
+                    <text class="cd-entry-desc">和好友一起编辑同一份行程，改动几秒内互相同步</text>
+                </view>
+                <text class="cd-entry-arrow">›</text>
+            </view>
+        </view>
     </block>
 
     <!-- 加载态 -->

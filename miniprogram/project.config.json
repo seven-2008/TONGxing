@@ -9,6 +9,14 @@
       {
         "type": "folder",
         "value": "cloudfunctions"
+      },
+      {
+        "type": "folder",
+        "value": "node_modules"
+      },
+      {
+        "type": "file",
+        "value": "真机验证步骤.md"
       }
     ],
     "include": []

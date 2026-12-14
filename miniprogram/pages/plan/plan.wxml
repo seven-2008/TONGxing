@@ -4,6 +4,54 @@
         <text class="hero-s">综合约束与外在因素 → 硬约束过滤 → 加权评分 → 可执行方案</text>
     </view>
 
+    <!-- 0. 云端协同（一起规划）：未加入时创建/加入，已加入时显示成员与同步状态 -->
+    <view class="section-h"><view class="bar"></view>一起规划 · 云端协同</view>
+    <view class="card coop">
+        <!-- 未加入：创建或凭码加入 -->
+        <block wx:if="{{!cloudTrip}}">
+            <view class="coop-intro">
+                <text class="coop-t">和好友规划同一份行程</text>
+                <text class="coop-s">创建后把行程码发给好友，双方共享候选方案、投票与时间轴；投票按微信账号一人一票。</text>
+            </view>
+            <view class="btn-primary" bindtap="createCloud" wx:if="{{!cloudBusy}}">创建协同行程</view>
+            <view class="coop-join">
+                <input class="coop-input" value="{{cloudCodeInput}}" bindinput="onCloudCodeInput" placeholder="输入 6 位行程码" maxlength="6" />
+                <view class="btn-ghost" bindtap="joinCloud" wx:if="{{!cloudBusy}}">加入</view>
+            </view>
+        </block>
+
+        <!-- 已加入：行程码 + 成员 + 同步操作 -->
+        <block wx:else>
+            <view class="coop-head">
+                <view class="coop-code">
+                    <text class="coop-code-l">行程码</text>
+                    <text class="coop-code-v">{{cloudTrip.code}}</text>
+                </view>
+                <view class="btn-ghost" bindtap="copyCloudCode">复制发给好友</view>
+            </view>
+            <view class="coop-meta">
+                <text class="coop-title">{{cloudView.title || cloudTrip.title}}</text>
+                <text class="coop-role">{{cloudTrip.isOwner ? '我是创建者' : '我是成员'}}</text>
+                <text class="coop-cnt" wx:if="{{cloudView}}">{{cloudView.members.length}} 人参与</text>
+            </view>
+            <view class="coop-members" wx:if="{{cloudView && cloudView.members.length > 0}}">
+                <view class="coop-member" wx:for="{{cloudView.members}}" wx:for-item="m" wx:key="openid">
+                    <text class="cm-emoji">{{m.emoji}}</text>
+                    <text class="cm-name">{{m.name}}</text>
+                    <text class="cm-role">{{m.role === 'owner' ? '创建者' : '成员'}}</text>
+                </view>
+            </view>
+            <view class="btn-row">
+                <view class="btn-ghost" bindtap="refreshCloud" wx:if="{{!cloudBusy}}">刷新云端</view>
+                <view class="btn-ghost" bindtap="syncCloudCandidates" wx:if="{{!cloudBusy}}">同步我的方案</view>
+                <view class="btn-minor" bindtap="leaveCloud" wx:if="{{!cloudBusy && !cloudTrip.isOwner}}">退出</view>
+            </view>
+        </block>
+
+        <text class="coop-msg" wx:if="{{cloudMsg}}">{{cloudMsg}}</text>
+        <text class="src">云端协同为可选增强：不加入也能完整使用本地规划功能。</text>
+    </view>
+
     <!-- 1. 要素确认（可修正） -->
     <view class="section-h"><view class="bar"></view>第一步 · 确认输入要素</view>
     <view class="card">
@@ -95,11 +143,17 @@
                 <text class="src">综合得分 = Σ(正向维度×权重) − 路况风险扣分；权重按偏好动态调整（见生成参数）。</text>
             </view>
 
+            <!-- 云端投票数（已加入协同行程时显示，票数由 JS 合并到 _voteCount） -->
+            <view class="vote-cloud" wx:if="{{cloudTrip && item._voteCount > 0}}">
+                <text class="vc-num">{{item._voteCount}} 票</text>
+                <text class="vc-mine" wx:if="{{item._mine}}">我投了</text>
+            </view>
+
             <view class="btn-row">
                 <view class="btn-ghost" bindtap="reviseEstimate" data-id="{{item.id}}">修正预算重评分</view>
-                <view class="btn-ghost" bindtap="vote" data-id="{{item.id}}">投票</view>
+                <view class="btn-ghost" bindtap="vote" data-id="{{item.id}}">{{cloudTrip ? '投一票' : '投票（本机）'}}</view>
             </view>
-            <view class="btn-primary" bindtap="confirmFinal" data-id="{{item.id}}">一键确定此方案</view>
+            <view class="btn-primary" bindtap="confirmFinal" data-id="{{item.id}}">{{cloudTrip && !cloudTrip.isOwner ? '确定此方案（本机）' : '一键确定此方案'}}</view>
         </view>
         <text class="src" wx:if="{{result.dataBoundary}}">{{result.dataBoundary}}</text>
         <view class="btn-ghost" bindtap="goTimeline">查看行程时间轴与变化应对 →</view>

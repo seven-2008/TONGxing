@@ -1,0 +1,9 @@
+{
+  "name": "codoc",
+  "version": "1.0.0",
+  "description": "同行旅行助手 - 好友协同编辑云函数（轻量 LWW，零外部依赖）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

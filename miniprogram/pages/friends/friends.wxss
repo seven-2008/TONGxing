@@ -266,6 +266,37 @@
     color: #0e7c66;
 }
 
+/* 共同编辑行程入口 */
+.cd-entry {
+    border: 2rpx solid #b7e3d3;
+    background: #f7fcfa;
+}
+.cd-entry-row {
+    display: flex;
+    align-items: center;
+}
+.cd-entry-ico {
+    flex: none;
+    width: 72rpx;
+    font-size: 40rpx;
+}
+.cd-entry-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+.cd-entry-desc {
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    color: #4a6b62;
+    line-height: 1.5;
+}
+.cd-entry-arrow {
+    flex: none;
+    font-size: 40rpx;
+    color: #0e7c66;
+}
+
 /* 空态 */
 .fx-empty {
     display: block;

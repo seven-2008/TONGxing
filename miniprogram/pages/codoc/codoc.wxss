@@ -1,0 +1,161 @@
+/* 好友协同编辑页样式 —— 青绿主题，与全局基线一致 */
+.codoc-page {
+    padding-bottom: 60rpx;
+}
+
+.back-home {
+    margin-bottom: 16rpx;
+    font-size: 26rpx;
+    color: #0e7c66;
+}
+
+/* 云环境异常卡片 */
+.cloud-error {
+    border: 2rpx solid #f3c9c2;
+    background: #fff7f5;
+}
+.ce-title { display: block; font-size: 30rpx; font-weight: 600; color: #c0392b; }
+.ce-desc { display: block; margin-top: 10rpx; font-size: 26rpx; color: #7a4b44; }
+.ce-hint { display: block; margin: 14rpx 0 4rpx; font-size: 22rpx; color: #9a6b64; line-height: 1.6; }
+
+/* 通用标题 */
+.cd-h3 { display: block; font-size: 28rpx; font-weight: 600; color: #1f2329; }
+.cd-h3-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8rpx; }
+.cd-tip { display: block; margin: 10rpx 0 16rpx; font-size: 22rpx; color: #646a73; line-height: 1.6; }
+.cd-sub { display: block; margin: 18rpx 0 8rpx; font-size: 22rpx; color: #8a9099; }
+
+/* 输入 */
+.cd-input {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 12rpx;
+    padding: 18rpx 20rpx;
+    border: 2rpx solid #e3e8ee;
+    border-radius: 12rpx;
+    background: #fafbfc;
+    font-size: 26rpx;
+    color: #1f2329;
+}
+.cd-input.half { width: 48%; display: inline-block; }
+.cd-edit-row { display: flex; justify-content: space-between; }
+
+/* 好友勾选行 */
+.cd-pick-row {
+    display: flex;
+    align-items: center;
+    padding: 16rpx 0;
+    border-bottom: 2rpx solid #f5f6f8;
+}
+.cd-pick-av {
+    flex: none;
+    width: 56rpx;
+    height: 56rpx;
+    margin-right: 16rpx;
+    border-radius: 50%;
+    background: #f0f2f5;
+    text-align: center;
+    line-height: 56rpx;
+    font-size: 28rpx;
+}
+.cd-pick-name { flex: 1; font-size: 26rpx; color: #1f2329; }
+.cd-check {
+    flex: none;
+    width: 44rpx;
+    height: 44rpx;
+    border: 2rpx solid #d8dde3;
+    border-radius: 8rpx;
+    text-align: center;
+    line-height: 44rpx;
+    font-size: 28rpx;
+    color: transparent;
+}
+.cd-check.on { background: #0e7c66; border-color: #0e7c66; color: #ffffff; }
+
+/* 主按钮 */
+.cd-primary {
+    margin-top: 22rpx;
+    padding: 22rpx 0;
+    border-radius: 14rpx;
+    background: #0e7c66;
+    color: #ffffff;
+    font-size: 28rpx;
+    font-weight: 500;
+    text-align: center;
+}
+.cd-primary.busy { opacity: 0.6; }
+
+/* 文档列表行 */
+.cd-doc-row {
+    display: flex;
+    align-items: center;
+    padding: 18rpx 0;
+    border-bottom: 2rpx solid #f5f6f8;
+}
+.cd-doc-row:last-child { border-bottom: none; }
+.cd-doc-ico { flex: none; width: 56rpx; font-size: 34rpx; }
+.cd-doc-info { flex: 1; display: flex; flex-direction: column; }
+.cd-doc-title { font-size: 28rpx; color: #1f2329; }
+.cd-doc-meta { margin-top: 6rpx; font-size: 22rpx; color: #9aa0a8; }
+.cd-arrow { flex: none; font-size: 40rpx; color: #c0c6cd; }
+
+/* 文档头 */
+.cd-head-row { display: flex; align-items: center; }
+.cd-owner-badge {
+    margin-left: 16rpx;
+    padding: 4rpx 14rpx;
+    border-radius: 20rpx;
+    background: #e8f8ef;
+    color: #0e7c66;
+    font-size: 20rpx;
+}
+.cd-sync { display: block; margin-top: 10rpx; font-size: 22rpx; color: #2b6cb0; }
+.cd-sync.busy { color: #b7791f; }
+.cd-head-ops { display: flex; margin-top: 16rpx; }
+
+/* 小按钮 */
+.cd-mini {
+    display: inline-block;
+    padding: 10rpx 20rpx;
+    margin-right: 12rpx;
+    border: 2rpx solid #e4e7eb;
+    border-radius: 12rpx;
+    font-size: 22rpx;
+    color: #646a73;
+}
+.cd-mini.primary { border-color: #0e7c66; color: #0e7c66; }
+.cd-mini.danger { border-color: #f3c9c2; color: #c0392b; }
+.cd-mini.block { display: block; text-align: center; margin-right: 0; }
+
+/* 成员行 */
+.cd-member-row {
+    display: flex;
+    align-items: center;
+    padding: 14rpx 0;
+    border-bottom: 2rpx solid #f5f6f8;
+}
+.cd-member-row:last-of-type { border-bottom: none; }
+
+/* 条目 */
+.cd-item {
+    display: flex;
+    align-items: center;
+    padding: 18rpx 0;
+    border-bottom: 2rpx solid #f5f6f8;
+}
+.cd-item:last-child { border-bottom: none; }
+.cd-item-main { flex: 1; display: flex; flex-direction: column; }
+.cd-item-time { font-size: 22rpx; color: #0e7c66; }
+.cd-item-title { margin-top: 4rpx; font-size: 28rpx; color: #1f2329; }
+.cd-item-place { margin-top: 4rpx; font-size: 22rpx; color: #4a6b62; }
+.cd-item-note { margin-top: 4rpx; font-size: 22rpx; color: #8a9099; }
+.cd-item-editor { margin-top: 6rpx; font-size: 20rpx; color: #b0b6be; }
+
+/* 编辑草稿 */
+.cd-editor { border: 2rpx solid #b7e3d3; background: #f7fcfa; }
+.cd-edit-ops { display: flex; align-items: center; justify-content: flex-end; margin-top: 20rpx; }
+.cd-edit-ops .cd-primary { width: 60%; margin-top: 0; margin-left: 12rpx; }
+
+/* 空态 */
+.cd-empty { display: block; padding: 28rpx 0; text-align: center; color: #9aa0a8; font-size: 24rpx; }
+.src { display: block; margin-top: 16rpx; font-size: 20rpx; color: #a8aeb6; line-height: 1.6; }
+.empty { padding: 40rpx 0; text-align: center; color: #9aa0a8; font-size: 24rpx; }

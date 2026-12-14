@@ -35,6 +35,8 @@ function defaultState() {
         archives: [],                                 // 历史归档：{id,trip,finalPlan,timeline,createdAt}
         settings: { autoBackup: true, lastBackupAt: '', defaultCity: '杭州' },
         auth: { loggedIn: false, code: '', loginAt: '', guest: false },   // 本地登录态：wx.login code 仅作本机标识，不上传
+        // 云端协同行程：仅存行程 id/码/角色（真正数据在 tx_trips），null 表示未加入
+        cloudTrip: null,   // {id, code, title, isOwner, joinedAt}
     };
 }
 

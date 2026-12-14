@@ -64,3 +64,33 @@
 .sd-name { display: inline-block; width: 180rpx; font-size: 22rpx; color: #1f2329; }
 .sd-val { display: inline-block; font-size: 22rpx; color: #0e7c66; font-weight: 600; }
 .sd-reason { display: block; margin-top: 4rpx; font-size: 21rpx; color: #646a73; }
+
+/* ===== 云端协同（一起规划） ===== */
+.coop { padding: 28rpx; }
+.coop-intro { margin-bottom: 20rpx; }
+.coop-t { display: block; font-size: 30rpx; font-weight: 700; color: #1f2329; }
+.coop-s { display: block; margin-top: 8rpx; font-size: 23rpx; color: #646a73; line-height: 1.55; }
+.coop-join { display: flex; align-items: center; margin-top: 20rpx; }
+.coop-input {
+    flex: 1; height: 72rpx; padding: 0 20rpx; margin-right: 16rpx;
+    border: 2rpx solid #e3e8e6; border-radius: 12rpx;
+    background: #fff; font-size: 28rpx; color: #1f2329; letter-spacing: 4rpx;
+}
+.coop-head { display: flex; align-items: center; justify-content: space-between; }
+.coop-code { display: flex; align-items: baseline; }
+.coop-code-l { font-size: 22rpx; color: #8a9099; margin-right: 12rpx; }
+.coop-code-v { font-size: 40rpx; font-weight: 700; color: #0e7c66; letter-spacing: 4rpx; }
+.coop-meta { display: flex; align-items: center; flex-wrap: wrap; margin-top: 16rpx; }
+.coop-meta text { margin-right: 20rpx; font-size: 23rpx; color: #4a6b62; }
+.coop-title { font-weight: 600; color: #1f2329; }
+.coop-role { color: #0e7c66; }
+.coop-members { margin-top: 16rpx; padding: 16rpx; border-radius: 12rpx; background: #f0f4f3; }
+.coop-member { display: flex; align-items: center; padding: 8rpx 0; }
+.cm-emoji { width: 48rpx; font-size: 30rpx; }
+.cm-name { flex: 1; font-size: 25rpx; color: #1f2329; }
+.cm-role { font-size: 21rpx; color: #8a9099; }
+.coop-msg { display: block; margin-top: 16rpx; font-size: 23rpx; color: #0e7c66; line-height: 1.5; }
+.btn-minor { padding: 16rpx 28rpx; border-radius: 12rpx; font-size: 24rpx; color: #c0392b; background: #fff5f4; }
+.vote-cloud { display: flex; align-items: center; margin-top: 16rpx; padding: 12rpx 18rpx; border-radius: 10rpx; background: #f0f4f3; }
+.vc-num { font-size: 24rpx; font-weight: 600; color: #0e7c66; }
+.vc-mine { margin-left: 16rpx; font-size: 21rpx; color: #fff; background: #0e7c66; padding: 4rpx 12rpx; border-radius: 8rpx; }
