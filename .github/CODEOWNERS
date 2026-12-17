@@ -1,0 +1,31 @@
+# CODEOWNERS — 按目录指定默认审核人
+# 负责人邀请队友后，将下面的 @用户名 替换为真实 GitHub 用户名，
+# 对应目录有新 PR 时会自动请求该负责人 review。
+# 语法：路径   @用户名
+
+# 负责人（keeper）：全局兜底 + 发布相关
+*                       @seven-2008
+README.md               @seven-2008
+CHANGELOG.md            @seven-2008
+sw.js                   @seven-2008
+manifest.json           @seven-2008
+.github/                @seven-2008
+
+# 前端：网页入口与小程序页面/样式
+index.html              @seven-2008
+login.html              @seven-2008
+css/                    @seven-2008
+miniprogram/pages/      @seven-2008
+miniprogram/*.wxss      @seven-2008
+miniprogram/app.json    @seven-2008
+
+# 后端：逻辑与工具
+js/                     @seven-2008
+miniprogram/utils/      @seven-2008
+
+# 数据库：SQL 与云端资源
+docs/sql/               @seven-2008
+
+# 测试：验证文档与用例
+miniprogram/真机验证步骤.md   @seven-2008
+docs/04-测试分工.md           @seven-2008

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1280px; height: 720px; overflow: hidden; background: #ffffff;
+         font-family: "Microsoft YaHei", "微软雅黑", sans-serif; color: #1a202c; }
+
+  .header { height: 88px; background: #0f3d33; padding: 0 40px;
+            display: flex; flex-direction: column; justify-content: center; }
+  .header h1 { color: #ffffff; font-size: 28px; font-weight: 700; letter-spacing: 1px; }
+  .header p  { color: #b8ded3; font-size: 14px; margin-top: 5px; }
+
+  .canvas { padding: 18px 40px 0; }
+
+  /* 角色分工带 */
+  .roles { display: flex; gap: 12px; margin-bottom: 14px; }
+  .role { flex: 1; border-radius: 10px; padding: 10px 14px; border: 2px solid;
+          display: flex; align-items: center; gap: 10px; }
+  .role .tag { font-size: 13px; font-weight: 700; color: #fff; padding: 4px 10px; border-radius: 14px; white-space: nowrap; }
+  .role .desc { font-size: 12px; line-height: 1.45; }
+  .fe   { border-color:#0e7c66; background:#e8f5f1; color:#0b5c4b; }
+  .be   { border-color:#2b6cb0; background:#ebf2fb; color:#1f4f86; }
+  .db   { border-color:#b7791f; background:#fdf6e8; color:#8a5a12; }
+  .qa   { border-color:#805ad5; background:#f3edfb; color:#5b3a9e; }
+  .tag-fe{background:#0e7c66;} .tag-be{background:#2b6cb0;} .tag-db{background:#b7791f;} .tag-qa{background:#805ad5;}
+
+  /* 流程主链 */
+  .flowtitle { font-size: 15px; font-weight: 700; color:#0f3d33; margin: 4px 0 10px; }
+  .flow { display: flex; align-items: stretch; gap: 0; }
+  .step { flex: 1; border-radius: 10px; padding: 12px 12px; border: 2px solid #0e7c66;
+          background:#f4faf8; min-height: 118px; }
+  .step .n { font-size: 12px; font-weight: 700; color:#0e7c66; }
+  .step .t { font-size: 15px; font-weight: 700; color:#1a202c; margin-top: 4px; }
+  .step .d { font-size: 11px; color:#4a5568; margin-top: 7px; line-height: 1.5; }
+  .step code { font-family: Consolas, monospace; font-size: 10px; color:#0b5c4b;
+               background:#e8f5f1; padding:1px 4px; border-radius:3px; }
+  .arw { width: 30px; flex: none; display:flex; align-items:center; justify-content:center;
+         font-size: 22px; font-weight: 700; color:#0e7c66; }
+
+  /* 底部：合并说明 + 价值 */
+  .bottom { display:flex; gap:16px; margin: 18px 0 0; }
+  .merge { flex: 1.4; background:#f0f4f3; border-left:6px solid #0e7c66;
+           border-radius:8px; padding:12px 18px; }
+  .merge .k { font-size:14px; font-weight:700; color:#0b5c4b; }
+  .merge .v { font-size:13px; color:#2d3748; margin-top:6px; line-height:1.6; }
+  .value { flex: 1; background:#fff8ea; border-left:6px solid #b7791f;
+           border-radius:8px; padding:12px 18px; }
+  .value .k { font-size:14px; font-weight:700; color:#8a5a12; }
+  .value ul { margin:6px 0 0 18px; font-size:12px; color:#2d3748; line-height:1.7; }
+
+  .note { margin: 12px 40px 0; font-size: 11px; color:#718096; text-align:center; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>同行旅行助手 · GitHub 小组协作方案（分工 + PR 合并）</h1>
+    <p>每人一条分支 → 提交 Pull Request → 负责人审核合并 → 统一发布，全程可追溯</p>
+  </div>
+
+  <div class="canvas">
+    <div class="roles">
+      <div class="role fe"><span class="tag tag-fe">前端</span><span class="desc">页面与样式<br>pages/** · wxss · css</span></div>
+      <div class="role be"><span class="tag tag-be">后端</span><span class="desc">逻辑与工具<br>utils/** · js/app</span></div>
+      <div class="role db"><span class="tag tag-db">数据库</span><span class="desc">云表与函数<br>交付 .sql</span></div>
+      <div class="role qa"><span class="tag tag-qa">测试</span><span class="desc">真机验证<br>校验脚本 · 用例</span></div>
+    </div>
+
+    <div class="flowtitle">标准开发循环（每个功能都走这 6 步）</div>
+    <div class="flow">
+      <div class="step">
+        <div class="n">STEP 1</div>
+        <div class="t">同步 main</div>
+        <div class="d"><code>git pull origin main</code><br>开工前拉取最新基准</div>
+      </div>
+      <div class="arw">›</div>
+      <div class="step">
+        <div class="n">STEP 2</div>
+        <div class="t">建功能分支</div>
+        <div class="d"><code>git checkout -b feature/角色-功能</code><br>从 main 切出独立分支</div>
+      </div>
+      <div class="arw">›</div>
+      <div class="step">
+        <div class="n">STEP 3</div>
+        <div class="t">改代码 + 自检</div>
+        <div class="d">只改自己负责的文件<br><code>node --check</code> 验证语法</div>
+      </div>
+      <div class="arw">›</div>
+      <div class="step">
+        <div class="n">STEP 4</div>
+        <div class="t">提交并推送</div>
+        <div class="d"><code>git commit -m "feat: ..."</code><br><code>git push -u origin 分支</code></div>
+      </div>
+      <div class="arw">›</div>
+      <div class="step">
+        <div class="n">STEP 5</div>
+        <div class="t">发起 PR</div>
+        <div class="d">New pull request<br>按模板填改动/原因/影响/验证</div>
+      </div>
+      <div class="arw">›</div>
+      <div class="step">
+        <div class="n">STEP 6</div>
+        <div class="t">审核合并</div>
+        <div class="d">负责人 review<br>Squash merge → main</div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="merge">
+        <div class="k">质量把关与发布</div>
+        <div class="v">开启 main 分支保护（至少 1 人审批）· CODEOWNERS 自动指派审核人 · PR 模板统一改动说明 · 合并后在 CHANGELOG 登记并由负责人统一发布。冲突通过分支隔离 + 每日拉取 + 短生命周期分支降到最低。</div>
+      </div>
+      <div class="value">
+        <div class="k">答辩价值</div>
+        <ul>
+          <li>体现标准工程规范与团队协作能力</li>
+          <li>每次改动可追溯到人、可审查、可回滚</li>
+          <li>文档用云端实时协同，代码用 GitHub，二者互补</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">仓库：github.com/seven-2008/TONGxing　·　角色分工以文档映射实现，物理目录不搬移　·　源码唯一权威在 main 分支</div>
+</body>
+</html>
