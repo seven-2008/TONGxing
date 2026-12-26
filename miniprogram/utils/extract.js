@@ -230,7 +230,8 @@ function toConstraints(fields) {
             }
         }
         if (f.key === '偏好') {
-            obj.preferenceText = v;                         // 保留原始偏好措辞，供具体门店检索
+            obj.preferenceText = v;                         // 保留偏好原文（摘要），供展示与评分
+            obj.prefData = f.prefData || null;              // 偏好折叠面板的结构化数据（美食/景点类型/地图选点）
             obj.preferences = v.split(/\s*[·,，]\s*/).filter(Boolean);
         }
         if (f.key === '约束') obj.constraints = v.split(/\s*[·,，]\s*/).filter(Boolean);

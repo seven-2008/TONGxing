@@ -173,7 +173,7 @@ function scoreCandidate(candidate, ctx, weights) {
     var richnessScore = Math.min(100, 50 + (candidate.spots || []).length * 10 + (candidate.outdoorOnly ? 0 : 10));
     raw.richness = richnessScore;
     details.push(makeDetail('richness', richnessScore, w.richness, 1,
-        (candidate.spots || []).length + ' 个活动点' + (candidate.outdoorOnly ? ' · 全户外' : ' · 室内外搭配'), '城市模板 + 通用模板'));
+        (candidate.spots || []).length + ' 个活动点' + (candidate.outdoorOnly ? ' · 全户外' : ' · 室内外搭配'), '真实场所库 + 城市模板'));
 
     // 风险可控度（是否有备选）
     var riskCtrl = candidate.backup ? 88 : 55;
@@ -201,29 +201,66 @@ function makeDetail(key, value, weight, dir, reason, source) {
 }
 
 /**
- * 候选方案生成：城市模板（3 类）+ 通用模板补足，最多 3 个。
+ * 由真实场所数据构造城市玩法骨架：
+ * 未内置模板的城市不再输出「地标景点 / 特色美食」这类泛化词，而是直接用
+ * 偏好命中的景点 + 目的地推荐景点作为候选路线标题。
+ */
+function buildTemplatesFromPois(poiResult) {
+    var rec = (poiResult && poiResult.recommendedSpots && poiResult.recommendedSpots.length)
+        ? poiResult.recommendedSpots
+        : ((poiResult && poiResult.spots) || []);
+    if (!rec.length) return GENERIC_TEMPLATES;
+    var names = function (arr) { return arr.map(function (p) { return p.name; }); };
+    var hist = rec.filter(function (p) { return p.category === '历史类'; });
+    var cult = rec.filter(function (p) { return p.category === '人文类' || p.category === '其他'; });
+    var nature = rec.filter(function (p) { return p.category === '自然景观'; });
+    var t1 = rec.slice(0, 3);
+    var t2 = hist.concat(cult).slice(0, 3);
+    var t3 = nature.concat(cult).slice(0, 3);
+    return [
+        { style: '经典打卡线', spots: names(t1.length >= 2 ? t1 : rec.slice(0, 2)), tags: ['拍照', '美食'] },
+        { style: '深度人文线', spots: names(t2.length >= 2 ? t2 : rec.slice(0, 2)), tags: ['人文历史'] },
+        { style: '自然慢游线', spots: names(t3.length >= 2 ? t3 : rec.slice(0, 2)), tags: ['放松慢游', '自然景观'] },
+    ];
+}
+
+/**
+ * 候选方案生成：城市模板（3 类，缺失时由真实场所库构造）+ 通用模板兜底，最多 3 个。
  * 每个候选含：名称/适用场景/目的地/日期/交通/预算估算/亮点与偏好对应/
- *   优缺点与风险/按天时间轴(上午下午晚上+缓冲)/费用构成/备选动作/评分明细。
+ *   优缺点与风险/按天时间轴（真实景点+美食门店+缓冲）/费用构成/备选动作/评分明细。
  */
 function generateCandidates(ctx) {
     var c = ctx || {};
-    var templates = CITY_TEMPLATES[c.destination] || GENERIC_TEMPLATES;
+    // 偏好落地：优先用前端异步检索（可实时 POI）的结果；未传时本地内置场所库兜底
+    var poiResult = c.poiResult || poiDb.searchPreference(c.destination, c.prefData || c.preferenceText, c.origin);
+    var foodPois = (poiResult && poiResult.foods) || [];
+    var spotPois = (poiResult && poiResult.spots) || [];
+    var recSpots = (poiResult && poiResult.recommendedSpots) || [];
+    var pois = (poiResult && poiResult.list) || [];
+    var templates = CITY_TEMPLATES[c.destination] || buildTemplatesFromPois(poiResult);
     var profile = c.cityProfile || cityProfiles.buildProfile(c.destination, c.weather || {}, {
         fx: c.fx, timeWindows: c.timeWindows, roadRisks: c.roadRisks,
     });
     var weights = dynamicWeights(c.weights, c.preferences);
-    // 偏好落地：优先用前端异步检索（可实时 POI）的结果；未传时本地内置库兜底
-    var poiResult = c.poiResult || poiDb.searchPois(c.destination, c.preferenceText, c.origin);
-    var pois = (poiResult && poiResult.list) || [];
-    var candidates = [];
+    // 偏好标签：把用户选的美食/景点类型映射到「偏好亮点」标签
+    var query = (poiResult && poiResult.query) || {};
+    var prefTags = [];
+    if (foodPois.length) prefTags.push('美食');
+    (query.spotTypes || []).forEach(function (t) { prefTags.push(t); });
+    if (query.otherMode === 'recommend' && (query.spotTypes || []).indexOf('其他') >= 0) prefTags.push('当地热门');
+    if (query.other && query.otherMode === 'input') prefTags.push(query.other);
 
+    // 候选日程序列的权重：有真实场所时优先使用真实景点/美食
+    var candidates = [];
     templates.slice(0, 3).forEach(function (tpl, idx) {
-        // 估算预算：按人数 × 活动点人均（取参考报价均值或默认 100）
+        // 估算预算：按人数 × 活动点人均（取参考报价均值，无报价城市按 100 参考）
         var quotes = profile.quotes || [];
         var avg = quotes.length
             ? Math.round(quotes.reduce(function (s, q) { return s + (q.cny || 0); }, 0) / quotes.length)
             : 100;
-        var estimate = Math.round(avg * (c.count || 2) * (tpl.spots.length / 3));
+        var estimate = Math.round(avg * (c.count || 2) * ((tpl.spots || []).length / 3));
+        var tags = [];
+        (tpl.tags || []).concat(prefTags).forEach(function (t) { if (tags.indexOf(t) === -1) tags.push(t); });
         var candidate = {
             id: 'cand-' + Date.now() + '-' + idx,
             name: (c.destination || '目的地') + ' · ' + tpl.style,
@@ -237,27 +274,42 @@ function generateCandidates(ctx) {
             transport: c.transport || '',
             count: c.count || 0,
             estimate: estimate,
-            tags: tpl.tags || [],
+            tags: tags,
             spots: tpl.spots || [],
-            days: buildDays(tpl.spots, c.dates, c.weatherLevel, c.startTime, c.endTime, pois, c.transportTickets, c.destination),
-            preferencePois: pois,                 // 具体门店/场所明细，供方案页直接反馈
+            days: buildDays({
+                spots: tpl.spots || [],
+                dates: c.dates,
+                weatherLevel: c.weatherLevel,
+                startTime: c.startTime,
+                endTime: c.endTime,
+                foodPois: foodPois,
+                spotPois: spotPois,
+                recommendedSpots: recSpots,
+                tickets: c.transportTickets,
+                destination: c.destination,
+                variant: idx,
+            }),
+            preferencePois: pois,                 // 具体门店/场所明细（扁平，供地图标记）
+            poiMarkerCount: pois.filter(function (p) { return p.lat && p.lon; }).length,
+            poiGroups: (poiResult && poiResult.groups) || [], // 按美食 / 景点分组的落地结果
+            poiNote: (poiResult && poiResult.note) || '',
             ticketOptimized: !!(c.transportTickets && c.transportTickets.length),
             ticketCount: (c.transportTickets || []).length,
-            poiSource: poiResult.source || '',
-            poiLive: !!poiResult.live,
-            poiFallbackText: poiResult.fallbackText || '',
+            poiSource: (poiResult && poiResult.source) || '',
+            poiLive: !!(poiResult && poiResult.live),
+            poiFallbackText: (poiResult && poiResult.fallbackText) || '',
             pros: idx === 0 ? ['覆盖主要地标', '动线成熟'] : idx === 1 ? '人文线索强' : '节奏轻松',
             cons: idx === 0 ? '人流较多' : idx === 1 ? '需提前预约' : '打卡点较少',
-            backup: tpl.spots.length > 2 ? '雨天改为室内展馆 + 室内茶席' : '',
+            backup: (tpl.spots || []).length > 2 ? '雨天改为室内展馆 + 室内茶席' : '',
             hasLowCost: quotes.some(function (q) { return q.isLowest; }),
             hasBuffer: true,
-            outdoorOnly: c.weatherLevel === 'low' && idx === 0 && !tpl.tags.some(function (t) { return /人文|慢游/.test(t); }),
-            segments: tpl.spots,
+            outdoorOnly: c.weatherLevel === 'low' && idx === 0 && !(tpl.tags || []).some(function (t) { return /人文|慢游/.test(t); }),
+            segments: tpl.spots || [],
             source: 'AI 助手生成',
             snapshot: {
                 destination: c.destination, dates: c.dates, budget: c.budget,
                 count: c.count, preferences: c.preferences, preferenceText: c.preferenceText,
-                poiSource: poiResult.source || '',
+                poiSource: (poiResult && poiResult.source) || '',
             },
             minPrice: quotes.length ? Math.min.apply(null, quotes.map(function (q) { return q.cny; })) : null,
         };
@@ -276,12 +328,13 @@ function generateCandidates(ctx) {
         if (a.filterPass !== b.filterPass) return a.filterPass ? -1 : 1;
         return b.score - a.score;
     });
+    var sourceText = (poiResult && poiResult.source) || '内置场所库';
     return {
         candidates: candidates.slice(0, 3),
         weights: weights,
         generatedAt: new Date().toISOString(),
         dataBoundary: '报价为内置参考价（非实时成交价）；天气来自城市画像缓存，界面需标注来源；' +
-            (pois.length ? '偏好门店按「' + (poiResult.source || '内置门店库') + '」给出，营业状态以门店为准；' : '') +
+            (pois.length ? ('偏好场所按「' + sourceText + '」给出具体名称与地址，营业状态、票价与人均以现场为准；') : '') +
             (c.transportTickets && c.transportTickets.length ? '车票信息来自图片识别或手动校对，车次与时刻请以官方票据为准，时间轴已按乘车时段避让；' : '') +
             '本地规则生成，可逐项修正。',
     };
@@ -303,27 +356,31 @@ function fromMinutes(total) {
     return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 }
 
-/** 根据起止时段生成活动时间点；有偏好门店时插一个午间时段，共 5 个点 */
-function buildSlots(startTime, endTime, withPoi) {
+/**
+ * 根据起止时段与当日活动数量生成时间点。
+ * - 用户填写了每日起止时间：在区间内均匀分布 n 个时间点；
+ * - 未填写（或区间过短）：使用内置的 1~6 个时段模板。
+ */
+function buildSlots(startTime, endTime, count) {
+    var n = Math.max(1, Math.min(6, count || 4));
     var a = toMinutes(startTime);
     var b = toMinutes(endTime);
-    if (a < 0 || b < 0 || b - a < 120) {
-        return withPoi ? ['09:30', '11:45', '14:30', '17:00', '19:30']
-            : ['09:30', '13:30', '16:00', '19:00'];
+    if (a >= 0 && b >= 0 && b - a >= 120) {
+        if (n === 1) return [fromMinutes(a)];
+        var out = [];
+        var span = b - a;
+        for (var i = 0; i < n; i += 1) out.push(fromMinutes(a + span * i / (n - 1)));
+        return out;
     }
-    var span = b - a;
-    return withPoi ? [
-        fromMinutes(a),
-        fromMinutes(a + span * 0.20),
-        fromMinutes(a + span * 0.45),
-        fromMinutes(a + span * 0.68),
-        fromMinutes(a + span * 0.88),
-    ] : [
-        fromMinutes(a),
-        fromMinutes(a + span * 0.28),
-        fromMinutes(a + span * 0.55),
-        fromMinutes(a + span * 0.80),
-    ];
+    var preset = {
+        1: ['10:00'],
+        2: ['10:00', '15:00'],
+        3: ['09:30', '13:30', '18:00'],
+        4: ['09:30', '13:30', '16:00', '19:00'],
+        5: ['09:30', '11:45', '14:30', '17:00', '19:30'],
+        6: ['09:00', '11:30', '13:30', '16:00', '18:00', '20:00'],
+    };
+    return preset[n] || preset[5];
 }
 
 /** 按时段判断上午/下午/晚上 */
@@ -340,6 +397,8 @@ function periodOf(time) {
  * - 可用时段被压缩时，把活动点重新均匀分配到可用区间，避免全挤在乘车时段。
  */
 function adjustSlotsForWindow(slots, win, count) {
+    // 无车票时间窗约束：按用户起止时间生成的时段原样使用（不压缩晚间）
+    if (!win || (!win.noTourBefore && !win.noTourAfter)) return slots;
     var before = win && win.noTourBefore ? toMinutes(win.noTourBefore) : -1;
     var after = win && win.noTourAfter ? toMinutes(win.noTourAfter) : -1;
     var baseStart = toMinutes(slots[0]) >= 0 ? toMinutes(slots[0]) : 9 * 60;
@@ -373,14 +432,83 @@ function dedupeTimes(items) {
     return items;
 }
 
+/** 数组轮换：把前 shift 个元素移到末尾（用于多日行程轮换场所，避免每天重复） */
+function rotate(arr, shift) {
+    var list = arr || [];
+    if (!list.length) return [];
+    var k = ((shift % list.length) + list.length) % list.length;
+    return list.slice(k).concat(list.slice(0, k));
+}
+
+/** 按名称去重（保留首次出现） */
+function dedupeByName(list) {
+    var seen = {};
+    var out = [];
+    (list || []).forEach(function (p) {
+        if (!p || !p.name || seen[p.name]) return;
+        seen[p.name] = true;
+        out.push(p);
+    });
+    return out;
+}
+
+/**
+ * 构造某一天的活动序列：
+ *   上午景点 → 午间美食 → 下午景点 → 晚间美食（按真实场所库交替）
+ * 真实场所不足 4 个时，用模板景点标题补齐；多日行程按天轮换，避免每天同一家店。
+ */
+function buildDaySequence(templateSpots, spotPois, recSpots, foodPois, dayIdx, variant) {
+    var seq = [];
+    var used = {};
+    var addPoi = function (p, kind) {
+        if (!p) return;
+        var key = kind + '|' + p.name;
+        if (used[key]) return;
+        used[key] = true;
+        seq.push({ title: p.name, poi: p, kind: kind, isPoi: true });
+    };
+    var addTitle = function (t) {
+        if (!t) return;
+        if (seq.some(function (s) { return s.title === t; })) return;
+        used['t|' + t] = true;
+        seq.push({ title: t, kind: 'title' });
+    };
+    var spotPool = dedupeByName((spotPois || []).concat(recSpots || []));
+    var foodPool = dedupeByName(foodPois || []);
+    if (spotPool.length || foodPool.length) {
+        var v = variant || 0;
+        var sp = spotPool.length ? rotate(spotPool, dayIdx * 2 + v).slice(0, 2) : [];
+        var fp = foodPool.length ? rotate(foodPool, dayIdx + v).slice(0, 2) : [];
+        // 交替顺序：景点 → 美食 → 景点 → 美食
+        [sp[0], fp[0], sp[1], fp[1]].forEach(function (it) {
+            if (!it) return;
+            var isFood = foodPool.indexOf(it) >= 0 && spotPool.indexOf(it) < 0;
+            addPoi(it, isFood ? 'food' : 'spot');
+        });
+        // 真实 POI 不足 4 个时，用模板景点名补齐（如仅选美食时补上景点）
+        for (var i = 0; i < (templateSpots || []).length && seq.length < 4; i += 1) addTitle(templateSpots[i]);
+    } else {
+        (templateSpots || []).forEach(function (t) { addTitle(t); });
+    }
+    return seq;
+}
+
 /**
  * 把活动点铺到按天时间轴（上午/下午/晚上 + 缓冲）。
- * 日期区间自动展开为逐日；有偏好门店时每天午间插入具体门店；
- * 有车票/机票时按乘车时段避让，并插入「交通 · 车次」与「抵达」条目。
+ * - 每天按「景点 → 美食」交替安排真实场所，并带出地址与坐标供地图联动；
+ * - 日期区间自动展开为逐日；
+ * - 有车票/机票时按乘车时段避让，并插入「交通 · 车次」与「抵达」条目。
  */
-function buildDays(spots, dates, weatherLevel, startTime, endTime, pois, tickets, destination) {
-    var hasPoi = !!(pois && pois.length);
-    var slots = buildSlots(startTime, endTime, hasPoi);
+function buildDays(opts) {
+    var o = opts || {};
+    var spots = o.spots || [];
+    var dates = o.dates;
+    var weatherLevel = o.weatherLevel;
+    var spotPois = o.spotPois || [];
+    var recSpots = o.recommendedSpots || [];
+    var foodPois = o.foodPois || [];
+    var tickets = o.tickets;
+    var destination = o.destination;
     var range = extract.parseDateRange(dates);
     // 逐日展开的日期串直接用完整日期列表；起止区间则展开为连续每一天
     var parts = (range && Array.isArray(range.list) && range.list.length > 2 &&
@@ -394,26 +522,20 @@ function buildDays(spots, dates, weatherLevel, startTime, endTime, pois, tickets
     for (var d = 0; d < dayCount; d += 1) {
         var date = parts[d] || ('Day ' + (d + 1));
         var win = windows[date] || { depart: [], arrive: [], noTourBefore: '', noTourAfter: '', optimized: false };
-        // 把具体门店插在首个景点之后（午间），其余景点顺延
-        var sequence = [];
-        if (hasPoi) {
-            sequence.push({ title: spots[0] || '城市漫游' });
-            var poi = pois[d % pois.length];
-            sequence.push({ title: poi.name, poi: poi, isPoi: true });
-            for (var k = 1; k < spots.length; k += 1) sequence.push({ title: spots[k] });
-        } else {
-            for (var j = 0; j < spots.length; j += 1) sequence.push({ title: spots[j] });
-        }
-        var daySlots = adjustSlotsForWindow(slots, win, sequence.length);
+        var sequence = buildDaySequence(spots, spotPois, recSpots, foodPois, d, o.variant);
+        var daySlots = adjustSlotsForWindow(buildSlots(o.startTime, o.endTime, sequence.length), win, sequence.length);
         var items = [];
         for (var i = 0; i < sequence.length && daySlots.length; i += 1) {
             var t = daySlots[i % daySlots.length];
+            var isPoi = !!sequence[i].isPoi;
             var item = {
                 time: t,
                 title: sequence[i].title,
                 period: periodOf(t),
-                affected: weatherLevel === 'low' && !sequence[i].isPoi && i >= 2,
-                buffer: win.optimized ? '已按车票时间避让乘车时段' : '预留 30 分钟转场',
+                kind: sequence[i].kind || 'title',
+                // 极端天气只把「模板占位活动」标记为受影响；真实室内场所/门店不标
+                affected: weatherLevel === 'low' && !isPoi && i >= 2,
+                buffer: win.optimized ? '已按车票时间避让乘车时段' : (sequence[i].kind === 'food' ? '用餐时段 · 邻近安排' : '预留 30 分钟转场'),
             };
             if (sequence[i].poi) item.poi = sequence[i].poi;
             items.push(item);
@@ -425,6 +547,7 @@ function buildDays(spots, dates, weatherLevel, startTime, endTime, pois, tickets
                 title: tr.title,
                 period: periodOf(tr.time),
                 isTicket: true,
+                kind: 'ticket',
                 ticket: tr.ticket,
                 buffer: tr.buffer,
                 affected: false,

@@ -14,6 +14,16 @@
 
 ---
 
+## [2026-12-26] 偏好折叠面板 + 真实景点/门店落地 + 地图联动 — 前端 + 数据 + 引擎
+- 改动：
+  - 数据：新增 `miniprogram/utils/poi-places.js`（45 个城市：4 个直辖市 + 27 个省会/自治区首府 + 港澳台 6 城 + 8 个热门旅游城市；232 个景点［历史类 / 人文类 / 自然景观 / 其他］+ 188 个美食门店/街区，含真实名称、公开地址、gcj02 参考坐标、人均/门票参考与招牌/亮点；未匹配到参考坐标的场所坐标为 `null`，不编造）。
+  - 检索：重写 `miniprogram/utils/poi-db.js` 为 `searchPreference(city, prefInput, origin)`：兼容结构化偏好（`foods/spotTypes/other/otherMode/picks`）与旧版文本；美食按关键词 + 同义扩展打分并排序；景点按类型筛选，「其他」支持自定义关键词或「推荐」（按 其他→历史→人文→自然 各取最近 1 个）；地图选点结果优先展示；未收录城市不编造结果，提示使用「地图选点」或配置实时 POI Key。`utils/poi-api.js` 改为新签名并保留可选腾讯位置服务实时检索合并。
+  - 前端：`pages/plan/plan.wxml/plan.js/plan.wxss` 新增「偏好」折叠行与面板：1. 美食（输入 + 添加，可多个标签、可删除）；2. 景点类型多选（历史类 / 人文类 / 自然景观 / 其他；选「其他」出现输入框与「推荐」按钮）；两处「地图选点」调用 `wx.chooseLocation` 选择真实门店/景点；「其他偏好」（来自灵感抽取的拍照/亲子等）可保留或删除；面板含实时预览、校验与清空/应用。结果区改为分组卡片（美食门店 / 景点场所），每条显示地址、类别、人均或门票、距离、招牌/亮点，提供「地图查看」（`wx.openLocation`）与「复制地址」，新增「地图上查看全部 N 个场所标记 ↑」回到顶部地图；时间轴条目显示「美食门店 / 景点 · 类别」与地址并可点开地图。`app.json` 的 `requiredPrivateInfos` 增加 `chooseLocation`。
+  - 引擎：`utils/extract.js` 的 `toConstraints` 透传 `prefData`；`utils/plan-engine.js` 新增 `buildTemplatesFromPois`（未内置城市模板时用真实景点构造 3 条路线，不再输出「地标景点 / 特色街区」泛化词）；`buildDays` 重写为按天交替排布真实景点与美食门店（多日轮换、候选间轮换产生差异），时间点按活动数量生成并保持车票时段避让；候选新增 `poiGroups / poiNote / poiMarkerCount`。
+- 原因：用户反馈自己输入偏好后仍未生成附近店面或地址；要求偏好可折叠、可填多个美食、景点类型可选（历史类 / 人文类 / 自然景观 / 其他，其他可输入或推荐），生成方案必须给出真实景点或门店与地址，并尽量与地图联动。
+- 影响：方案页偏好输入、候选结果展示、地图标记、按天时间轴与归档时间轴地点；地点/时间/交通折叠逻辑、票据识别、协同投票、好友群聊均不变。坐标、人均与门票为公开参考值，营业状态以现场为准。
+- 验证：全量 JS `node --check`、全部 JSON 解析、`plan.wxml` 标签闭合与 `{{}}` 配对校验通过；页面实例 mock 跑通「展开偏好 → 一次添加『小龙虾、庐州烤鸭』→ 选历史类 + 其他输入『游乐园』（未填时校验拦截）→ 地图选点罍街 → 应用 → 生成 3 候选」，候选分组显示罍街 / 宁国路龙虾美食街 / 庐州烤鸭店与包公园 / 李鸿章故居 / 三河古镇 / 合肥融创乐园（均带地址），地图 6 个标记，点击标记与卡片均调起 `wx.openLocation`；多城市回归：北京（烤鸭 + 历史类）、上海（其他·推荐 → 迪士尼 / 豫园 / 上海博物馆）、成都（火锅 + 人文类）、香港、台北、济南、杭州（3 天）均落到真实场所；未收录城市（芜湖）不编造并给出地图选点提示；旧文本「美食 · 拍照」兼容解析；`utils/poi-places.js` 坐标覆盖 287/420，其余显示地址并支持复制地址。
+
 ## [2026-12-26] 修复地点面板不显示具体地名：城市下拉改纯字符串 + 默认落点 + 具体地点输入 — 前端
 - 改动：`pages/plan/plan.wxml` 城市 picker 的 `range` 由对象数组 `regionCities` + `range-key="name"` 改为纯字符串数组 `regionCityNames`；面板新增「具体地点（选填）」输入行与预览拼接；`pages/plan/plan.js` 新增 `regionCityNames/locationDraftDetail/locationDetail`，`onProvinceChange/onRegionCityChange` 同步城市名数组并清空详细地点，新增 `onLocationDetailInput`，`applyLocation` 把 `detail` 写入「地点」字段并传给 `syncMapToCity(city, source, keepLive, detail)`（地图标注与状态条显示「省 · 市 · 详细地点」），`toggleLocationPanel` 展开时若未设置地点则默认落到当前定位城市 / 常驻城市 / 杭州，不再显示「请选择省份/城市」空占位；`pages/plan/plan.wxss` 新增 `.tp-inline-input`。
 - 原因：用户反馈地点面板「没有具体的地名」——原实现城市 picker 用对象数组 + range-key，在部分基础库/开发者工具下候选项不显示地名；且未设置地点时展开只看到「请选择省份」「请选择城市」两个占位。

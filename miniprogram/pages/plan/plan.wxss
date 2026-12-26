@@ -273,3 +273,77 @@
     border-radius: 12rpx; background: #ffffff; border: 2rpx solid #d9e8e2;
     font-size: 24rpx; color: #1f2329; text-align: right;
 }
+
+/* ===== 偏好折叠面板（美食多个 + 景点类型 + 地图选点） ===== */
+.pref-block {
+    margin-top: 18rpx; padding: 16rpx;
+    border-radius: 14rpx; background: #ffffff; border: 2rpx solid #e3eeea;
+}
+.pref-title { display: flex; align-items: center; margin-bottom: 10rpx; }
+.pref-no {
+    width: 36rpx; height: 36rpx; line-height: 36rpx; margin-right: 12rpx;
+    border-radius: 50%; background: #0e7c66; color: #ffffff;
+    font-size: 22rpx; font-weight: 600; text-align: center;
+}
+.pref-name { flex: 1; font-size: 25rpx; font-weight: 600; color: #1f2329; }
+.pref-input-row { display: flex; align-items: center; }
+.pref-input { flex: 1; margin-bottom: 0; font-size: 24rpx; }
+.pref-add {
+    flex: none; margin-left: 12rpx; padding: 14rpx 24rpx;
+    border-radius: 12rpx; background: #0e7c66; color: #ffffff; font-size: 23rpx;
+}
+.pref-add-on { background: #e8f4ef; color: #0e7c66; border: 2rpx solid #bfe0d4; }
+.pref-tags { display: flex; flex-wrap: wrap; margin-top: 12rpx; }
+.pref-tag {
+    display: flex; align-items: center; margin: 0 12rpx 12rpx 0; padding: 8rpx 16rpx;
+    border-radius: 999rpx; background: #f0f8f5; border: 2rpx solid #bfe0d4;
+    font-size: 23rpx; color: #0e7c66;
+}
+.pref-tag-x { margin-left: 10rpx; padding: 0 6rpx; font-size: 26rpx; color: #c0392b; }
+.pref-chips { display: flex; flex-wrap: wrap; margin-top: 4rpx; }
+.pref-chip {
+    width: 47%; margin: 0 3% 12rpx 0; padding: 14rpx 16rpx; box-sizing: border-box;
+    border-radius: 12rpx; background: #f7faf9; border: 2rpx solid #e3eeea;
+}
+.pref-chip.on { background: #e8f4ef; border-color: #0e7c66; }
+.pref-chip-k { display: block; font-size: 24rpx; font-weight: 600; color: #1f2329; }
+.pref-chip.on .pref-chip-k { color: #0e7c66; }
+.pref-chip-d { display: block; margin-top: 4rpx; font-size: 19rpx; color: #8a9099; line-height: 1.35; }
+.pref-other {
+    margin-top: 4rpx; padding: 14rpx;
+    border-radius: 12rpx; background: #f6fbf9; border: 2rpx dashed #9fd2c0;
+}
+.pref-other-h { display: block; margin-bottom: 10rpx; font-size: 21rpx; color: #4a6b62; line-height: 1.45; }
+.pref-other-note { display: block; margin-top: 8rpx; font-size: 20rpx; color: #0e7c66; }
+.pref-mini-btn {
+    display: inline-block; margin-top: 12rpx; padding: 10rpx 20rpx;
+    border-radius: 12rpx; background: #f0f8f5; border: 2rpx solid #bfe0d4;
+    font-size: 22rpx; color: #0e7c66;
+}
+.pref-pick {
+    display: flex; align-items: center; margin-top: 10rpx; padding: 12rpx 14rpx;
+    border-radius: 12rpx; background: #f7faf9; border: 2rpx solid #e3eeea;
+}
+.pref-pick-body { flex: 1; min-width: 0; }
+.pref-pick-name { display: block; font-size: 23rpx; font-weight: 600; color: #1f2329; }
+.pref-pick-addr { display: block; margin-top: 4rpx; font-size: 21rpx; color: #646a73; line-height: 1.4; }
+
+/* ===== 偏好落地：分组门店/景点卡片 + 地图操作 ===== */
+.poi-group { margin-top: 14rpx; }
+.poi-group-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4rpx; }
+.poi-group-title { font-size: 24rpx; font-weight: 600; color: #0e7c66; }
+.poi-group-kw {
+    max-width: 60%; padding: 4rpx 12rpx; border-radius: 12rpx;
+    background: #f0f4f3; color: #4a6b62; font-size: 20rpx;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.poi-acts { display: flex; flex-wrap: wrap; margin-top: 12rpx; }
+.poi-act {
+    margin: 0 14rpx 8rpx 0; padding: 8rpx 22rpx; border-radius: 10rpx;
+    background: #f0f8f5; border: 2rpx solid #bfe0d4; color: #0e7c66; font-size: 21rpx;
+}
+.di-kind { display: block; margin-top: 4rpx; font-size: 20rpx; color: #0e7c66; }
+.poi-map-link {
+    display: inline-block; margin: 8rpx 0 4rpx; padding: 8rpx 18rpx;
+    border-radius: 999rpx; background: #e8f4ef; color: #0e7c66; font-size: 21rpx;
+}

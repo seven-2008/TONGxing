@@ -69,6 +69,10 @@
                 <text class="field-v field-time-summary">{{transportSummary}}</text>
                 <view class="time-toggle" bindtap="toggleTransportPanel">{{transportOpen ? '收起 ▲' : '展开设置 ▼'}}</view>
             </block>
+            <block wx:elif="{{item.key === '偏好'}}">
+                <text class="field-v field-time-summary">{{prefSummary}}</text>
+                <view class="time-toggle" bindtap="togglePreferencePanel">{{prefOpen ? '收起 ▲' : '展开设置 ▼'}}</view>
+            </block>
             <input class="field-v" wx:else value="{{item.value}}" data-key="{{item.key}}" bindinput="onFieldInput" placeholder="请填写" />
             <text class="conf" wx:if="{{item.conf < 1}}">{{item.conf}}</text>
             <text class="conf" wx:else>已修正</text>
@@ -186,9 +190,91 @@
             </view>
         </view>
 
+        <!-- 偏好折叠面板：1. 美食（可多个） 2. 景点类型（可多选，其他可输入或推荐）+ 地图选点 -->
+        <view class="time-panel pref-panel" wx:if="{{prefOpen}}">
+            <text class="tp-h">偏好设置（美食与景点类型会落到目的地真实门店 / 景点）</text>
+
+            <!-- 1. 美食：可添加多个 -->
+            <view class="pref-block">
+                <view class="pref-title">
+                    <text class="pref-no">1</text>
+                    <text class="pref-name">美食（可添加多个）</text>
+                </view>
+                <view class="pref-input-row">
+                    <input class="tp-input pref-input" value="{{prefFoodInput}}" bindinput="onPrefFoodInput" bindconfirm="addPrefFood" confirm-type="done" placeholder="如 杭帮菜、火锅、小龙虾、小吃" maxlength="30" />
+                    <view class="pref-add" bindtap="addPrefFood">添加</view>
+                </view>
+                <view class="pref-tags" wx:if="{{prefFoods.length}}">
+                    <view class="pref-tag" wx:for="{{prefFoods}}" wx:for-item="f" wx:key="*this">
+                        <text>{{f}}</text>
+                        <text class="pref-tag-x" catchtap="removePrefFood" data-idx="{{index}}">×</text>
+                    </view>
+                </view>
+                <view class="pref-mini-btn" bindtap="pickPreferenceOnMap" data-kind="food">📍 地图选店（从微信地图选择具体门店）</view>
+            </view>
+
+            <!-- 2. 景点类型：历史类 / 人文类 / 自然景观 / 其他（其他可输入或推荐） -->
+            <view class="pref-block">
+                <view class="pref-title">
+                    <text class="pref-no">2</text>
+                    <text class="pref-name">景点类型（可多选）</text>
+                </view>
+                <view class="pref-chips">
+                    <view class="pref-chip {{t.on ? 'on' : ''}}" wx:for="{{spotTypeOptions}}" wx:for-item="t" wx:key="key" bindtap="togglePrefSpotType" data-type="{{t.key}}">
+                        <text class="pref-chip-k">{{t.key}}</text>
+                        <text class="pref-chip-d">{{t.desc}}</text>
+                    </view>
+                </view>
+                <view class="pref-other" wx:if="{{prefOtherOn}}">
+                    <text class="pref-other-h">已选「其他」：可输入想去的类型，或点「推荐」由系统推荐当地热门景点</text>
+                    <view class="pref-input-row">
+                        <input class="tp-input pref-input" value="{{prefOtherInput}}" bindinput="onPrefOtherInput" placeholder="如 主题乐园、动物园、夜景" maxlength="20" />
+                        <view class="pref-add {{prefOtherMode === 'recommend' ? 'pref-add-on' : ''}}" bindtap="usePrefOtherRecommend">{{prefOtherMode === 'recommend' ? '已选推荐' : '推荐'}}</view>
+                    </view>
+                    <text class="pref-other-note" wx:if="{{prefOtherMode === 'recommend'}}">将按当地热门景点推荐（不再按具体关键词筛选）</text>
+                </view>
+                <view class="pref-mini-btn" bindtap="pickPreferenceOnMap" data-kind="spot">📍 地图选景点（从微信地图选择具体景点）</view>
+            </view>
+
+            <!-- 地图选点结果 -->
+            <view class="pref-block" wx:if="{{prefPicks.length}}">
+                <view class="pref-title">
+                    <text class="pref-name">地图选点（真实地点，直接纳入方案与地图标记）</text>
+                </view>
+                <view class="pref-pick" wx:for="{{prefPicks}}" wx:key="id">
+                    <view class="pref-pick-body">
+                        <text class="pref-pick-name">{{item.kind === 'food' ? '美食 · ' : '景点 · '}}{{item.name}}</text>
+                        <text class="pref-pick-addr">{{item.address}}</text>
+                    </view>
+                    <text class="pref-tag-x" catchtap="removePrefPick" data-id="{{item.id}}">×</text>
+                </view>
+            </view>
+
+            <!-- 其他偏好（来自灵感抽取：拍照 / 亲子 等，可保留或删除） -->
+            <view class="pref-block" wx:if="{{prefExtras.length}}">
+                <view class="pref-title">
+                    <text class="pref-name">其他偏好（来自灵感抽取，保留参与评分）</text>
+                </view>
+                <view class="pref-tags">
+                    <view class="pref-tag" wx:for="{{prefExtras}}" wx:for-item="x" wx:key="*this">
+                        <text>{{x}}</text>
+                        <text class="pref-tag-x" catchtap="removePrefExtra" data-idx="{{index}}">×</text>
+                    </view>
+                </view>
+            </view>
+
+            <view class="tp-preview">已选：{{prefPreview}}</view>
+            <text class="tp-err" wx:if="{{prefErr}}">{{prefErr}}</text>
+            <view class="btn-row">
+                <view class="btn-ghost" bindtap="clearPreference">清空</view>
+                <view class="btn-primary" bindtap="applyPreference">应用偏好</view>
+            </view>
+            <text class="src">美食偏好匹配目的地具体门店 / 美食街；景点类型匹配真实景点；「其他」可自定义或由系统推荐。场所来自内置真实场所库（45 城），也可用「地图选点」从微信地图选择真实地点；营业状态、人均与门票以现场为准。</text>
+        </view>
+
         <!-- 地点块：真实定位 + 微信原生真实地图（紧邻地点行，其他字段不受影响） -->
         <block wx:if="{{fields.length && fields[0].key === '地点'}}">
-            <view class="loc-map-wrap">
+            <view class="loc-map-wrap" id="locMap">
                 <view class="loc-map-bar">
                     <text class="loc-dot {{locLive ? 'loc-dot-live' : ''}}"></text>
                     <text class="loc-addr">{{locLabel || (locating ? '正在获取当前位置…' : '尚未获取实时定位')}}</text>
@@ -253,22 +339,36 @@
                 </block>
             </view>
 
-            <!-- 偏好落地：把「杭帮菜」等偏好落到目的地附近的具体店面 -->
-            <view class="cand-sec poi-sec" wx:if="{{item.preferencePois && item.preferencePois.length > 0}}">
+            <!-- 偏好落地：把「杭帮菜」「历史类」等偏好落到目的地附近真实门店/景点（含地址 + 地图） -->
+            <view class="cand-sec poi-sec" wx:if="{{(item.poiGroups && item.poiGroups.length > 0) || item.poiNote}}">
                 <view class="poi-sec-head">
-                    <text class="cand-sec-h">偏好落地 · {{poiKeyword || '目的地具体店面'}}</text>
-                    <text class="poi-live {{item.poiLive ? 'poi-live-on' : ''}}">{{item.poiLive ? '实时 POI' : '内置门店库'}}</text>
+                    <text class="cand-sec-h">偏好落地 · 真实景点与门店</text>
+                    <text class="poi-live {{item.poiLive ? 'poi-live-on' : ''}}">{{item.poiLive ? '实时 POI' : '内置场所库'}}</text>
                 </view>
+                <text class="poi-note" wx:if="{{item.poiNote}}">{{item.poiNote}}</text>
                 <text class="poi-note" wx:if="{{item.poiFallbackText}}">{{item.poiFallbackText}}</text>
-                <view class="poi-card" wx:for="{{item.preferencePois}}" wx:for-item="p" wx:key="name">
-                    <view class="poi-top">
-                        <text class="poi-name">{{p.name}}</text>
-                        <text class="poi-exact {{p.exact ? 'exact' : ''}}">{{p.exact ? '精确命中' : '同类推荐'}}</text>
+                <view class="poi-map-link" wx:if="{{item.poiMarkerCount > 0}}" bindtap="scrollToMap">地图上查看全部 {{item.poiMarkerCount}} 个场所标记 ↑</view>
+                <view class="poi-group" wx:for="{{item.poiGroups}}" wx:for-item="g" wx:key="key">
+                    <view class="poi-group-head">
+                        <text class="poi-group-title">{{g.title}}</text>
+                        <text class="poi-group-kw" wx:if="{{g.keyword}}">{{g.keyword}}</text>
                     </view>
-                    <text class="poi-addr">{{p.address}}</text>
-                    <text class="poi-meta">{{p.category}}{{p.avgPrice ? ' · 人均参考 ¥' + p.avgPrice : ''}}</text>
-                    <text class="poi-meta" wx:if="{{p.distanceKm}}"> · 距{{locLive ? '当前位置' : '城市中心'}} {{p.distanceKm}} km</text>
-                    <text class="poi-sign">招牌：{{p.signature}}</text>
+                    <text class="poi-note" wx:if="{{g.note}}">{{g.note}}</text>
+                    <view class="poi-card" wx:for="{{g.items}}" wx:for-item="p" wx:key="name">
+                        <view class="poi-top">
+                            <text class="poi-name">{{p.kind === 'food' ? '🍜 ' : '📍 '}}{{p.name}}</text>
+                            <text class="poi-exact {{p.exact ? 'exact' : ''}}">{{p.exact ? '偏好命中' : '同类推荐'}}</text>
+                        </view>
+                        <text class="poi-addr">{{p.address}}</text>
+                        <text class="poi-meta">{{p.category}}{{p.avgPrice ? ' · 人均参考 ¥' + p.avgPrice : ''}}{{p.ticket ? ' · ' + p.ticket : ''}}</text>
+                        <text class="poi-meta" wx:if="{{p.distanceKm > 0}}"> · 距{{p.distanceFrom || '城市中心'}}约 {{p.distanceKm}} km</text>
+                        <text class="poi-sign" wx:if="{{p.signature}}">招牌：{{p.signature}}</text>
+                        <text class="poi-sign" wx:if="{{p.highlight}}">亮点：{{p.highlight}}</text>
+                        <view class="poi-acts">
+                            <view class="poi-act" wx:if="{{p.lat && p.lon}}" bindtap="openPoiMap" data-lat="{{p.lat}}" data-lon="{{p.lon}}" data-name="{{p.name}}" data-addr="{{p.address}}">地图查看</view>
+                            <view class="poi-act" bindtap="copyPoiAddr" data-addr="{{p.address}}">复制地址</view>
+                        </view>
+                    </view>
                 </view>
                 <text class="src">{{item.poiSource}}</text>
             </view>
@@ -282,7 +382,8 @@
                             <text class="di-time">{{it.time}}</text>
                             <view class="di-body">
                                 <text class="di-title {{it.affected ? 'di-affected' : ''}}">{{it.title}}</text>
-                                <text class="di-poi" wx:if="{{it.poi}}">{{it.poi.address}} · {{it.poi.signature}}</text>
+                                <text class="di-kind" wx:if="{{it.poi}}">{{it.kind === 'food' ? '美食门店' : '景点'}} · {{it.poi.category}}</text>
+                                <text class="di-poi" wx:if="{{it.poi}}" bindtap="openPoiMap" data-lat="{{it.poi.lat}}" data-lon="{{it.poi.lon}}" data-name="{{it.poi.name}}" data-addr="{{it.poi.address}}">{{it.poi.address}}{{it.poi.lat && it.poi.lon ? ' · 查看地图' : ''}}</text>
                                 <text class="di-ticket-note" wx:if="{{it.isTicket}}">{{it.buffer}}</text>
                             </view>
                         </view>

@@ -66,12 +66,33 @@ Page({
         mapScale: 13,
         mapMarkers: [],      // 地图标记点：当前位置 + 偏好命中门店
 
-        // 偏好落地 · 目的地具体门店
-        poiList: [],         // 命中门店明细 [{name, address, avgPrice, signature, distanceKm, source, lat, lon}]
-        poiSource: '',       // 门店数据来源（实时 POI / 内置门店库）
+        // 偏好落地 · 目的地具体门店/景点（结果展示 + 地图标记）
+        poiList: [],         // 命中场所明细（美食 + 景点，扁平数组，供地图标记）
+        poiSource: '',       // 场所数据来源（实时 POI / 内置真实场所库）
         poiLive: false,      // 是否实时 POI
         poiFallbackText: '', // 无精确命中时的同类建议
-        poiKeyword: '',      // 当前偏好原文
+        poiKeyword: '',      // 当前偏好摘要（展示用）
+        poiNote: '',         // 城市未收录 / 无匹配时的说明
+
+        // 偏好折叠面板（美食可多个 + 景点类型可选「其他」输入或推荐 + 地图选点）
+        prefOpen: false,           // 折叠面板是否展开
+        prefSummary: '未设置，点「展开设置」添加美食或景点类型', // 字段行摘要（已应用）
+        prefFoods: [],             // 已添加的美食偏好（多个）
+        prefFoodInput: '',         // 美食输入框草稿
+        prefSpotTypes: [],         // 已选景点类型：历史类 / 人文类 / 自然景观 / 其他
+        prefOtherInput: '',        // 选择「其他」后输入的自定义类型
+        prefOtherMode: '',         // 'input'（按输入）| 'recommend'（推荐）
+        prefPicks: [],             // 地图选点 [{id, name, address, lat, lon, kind:'food'|'spot'}]
+        prefExtras: [],            // 其他偏好（如 拍照 / 亲子，来自灵感抽取，可保留）
+        prefErr: '',               // 行内校验提示
+        prefPreview: '',           // 面板内实时预览
+        prefOtherOn: false,        // 是否选中「其他」（WXML 直接读取）
+        spotTypeOptions: [
+            { key: '历史类', desc: '古迹 / 古镇 / 城墙 / 纪念馆', on: false },
+            { key: '人文类', desc: '博物馆 / 老街 / 寺庙 / 校园', on: false },
+            { key: '自然景观', desc: '山水 / 湖泊 / 海滩 / 湿地', on: false },
+            { key: '其他', desc: '主题乐园 / 动物园等，可自定义或推荐', on: false },
+        ],
 
         // 交通折叠面板 + 车票图片自动识别（仅影响「交通」输入块与每日时间轴）
         transportOpen: false,      // 交通折叠面板是否展开（仿照时间面板）
@@ -273,21 +294,67 @@ Page({
         });
     },
 
-    /** 点击地图上的门店标记，弹出该店地址与招牌信息 */
+    /** 用微信原生地图打开某个真实地点（wx.openLocation，gcj02 坐标） */
+    openPlaceOnMap: function (lat, lon, name, address) {
+        var la = Number(lat);
+        var lo = Number(lon);
+        if (!la || !lo) {
+            wx.showToast({ title: '该地点暂无参考坐标，可复制地址到地图 App 查看', icon: 'none' });
+            return;
+        }
+        wx.openLocation({
+            latitude: la,
+            longitude: lo,
+            name: name || '目的地',
+            address: address || '',
+            scale: 16,
+        });
+    },
+
+    /** 点击地图上的场所标记：弹出地址与招牌/亮点，并可一键打开地图 */
     onMapMarkerTap: function (e) {
+        var self = this;
         var id = e && e.detail && e.detail.markerId;
         var list = this.data.poiList || [];
         if (!id || id < 1 || id > list.length) return;
         var p = list[id - 1];
         var lines = [p.address];
+        if (p.category) lines.push('类别：' + p.category);
         if (p.avgPrice !== null && p.avgPrice !== undefined) lines.push('人均参考 ¥' + p.avgPrice);
+        if (p.ticket) lines.push('门票参考：' + p.ticket);
         if (p.signature) lines.push('招牌：' + p.signature);
-        if (p.distanceKm) lines.push('距' + (this.data.locLive ? '当前位置' : '城市中心') + '约 ' + p.distanceKm + ' km');
+        if (p.highlight) lines.push('亮点：' + p.highlight);
+        if (p.distanceKm) lines.push('距' + (p.distanceFrom || (this.data.locLive ? '当前位置' : '城市中心')) + '约 ' + p.distanceKm + ' km');
         wx.showModal({
             title: p.name,
             content: lines.join('\n'),
-            showCancel: false,
-            confirmText: '知道了',
+            confirmText: '地图查看',
+            cancelText: '关闭',
+            success: function (r) {
+                if (r.confirm) self.openPlaceOnMap(p.lat, p.lon, p.name, p.address);
+            },
+        });
+    },
+
+    /** 回到页面顶部的地图，查看全部场所标记 */
+    scrollToMap: function () {
+        wx.pageScrollTo({ selector: '#locMap', duration: 300 });
+    },
+
+    /** 结果卡片上的「地图查看」按钮：直接打开该场所 */
+    openPoiMap: function (e) {
+        var ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+        this.openPlaceOnMap(ds.lat, ds.lon, ds.name, ds.addr);
+    },
+
+    /** 结果卡片上的「复制地址」按钮 */
+    copyPoiAddr: function (e) {
+        var ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+        var addr = ds.addr || '';
+        if (!addr) return;
+        wx.setClipboardData({
+            data: addr,
+            success: function () { wx.showToast({ title: '地址已复制', icon: 'success' }); },
         });
     },
 
@@ -693,6 +760,322 @@ Page({
         this.applyTicketResults('已按校对内容更新车票信息');
     },
 
+    /* ==================== 偏好折叠面板（美食多个 + 景点类型 + 地图选点） ==================== */
+
+    /** 允许的景点类型 */
+    isSpotTypeKey: function (t) {
+        return ['历史类', '人文类', '自然景观', '其他'].indexOf(t) >= 0;
+    },
+
+    /** 生成景点类型选项的选中态数组（WXML 不支持 indexOf，统一在 JS 里算好） */
+    buildSpotTypeOptions: function (types) {
+        var list = types || [];
+        return (this.data.spotTypeOptions || []).map(function (o) {
+            return { key: o.key, desc: o.desc, on: list.indexOf(o.key) >= 0 };
+        });
+    },
+
+    /** 把一段文本按常见分隔符拆成偏好词 */
+    splitPrefTokens: function (text) {
+        return String(text || '').split(/[\s,，、;；/|]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    },
+
+    /**
+     * 生成偏好摘要文案：
+     *   「美食：杭帮菜、火锅 · 景点：历史类、其他·推荐 · 其他偏好：拍照（含地图选点 1 处）」
+     */
+    buildPrefSummary: function (foods, spotTypes, other, otherMode, extras, picks) {
+        var parts = [];
+        if (foods && foods.length) parts.push('美食：' + foods.join('、'));
+        if (spotTypes && spotTypes.length) {
+            var st = spotTypes.map(function (t) {
+                if (t !== '其他') return t;
+                if (otherMode === 'recommend') return '其他·推荐';
+                return other ? ('其他·' + other) : '其他';
+            });
+            parts.push('景点：' + st.join('、'));
+        }
+        if (extras && extras.length) parts.push('其他偏好：' + extras.join('、'));
+        var sum = parts.join(' · ');
+        if (!sum) return '未设置，点「展开设置」添加美食或景点类型';
+        if (picks && picks.length) sum += '（含地图选点 ' + picks.length + ' 处）';
+        return sum;
+    },
+
+    /** 从「偏好」字段回填折叠面板：优先结构化 prefData，兼容旧版自由文本 */
+    syncPreferenceFromFields: function (fields) {
+        var list = fields || this.data.fields || [];
+        var pf = null;
+        list.forEach(function (f) { if (f.key === '偏好') pf = f; });
+        var pd = (pf && pf.prefData) || null;
+        var foods = [];
+        var spotTypes = [];
+        var other = '';
+        var otherMode = '';
+        var picks = [];
+        var extras = [];
+        var self = this;
+        if (pd) {
+            foods = (pd.foods || []).slice();
+            spotTypes = (pd.spotTypes || []).filter(function (t) { return self.isSpotTypeKey(t); });
+            other = pd.other || '';
+            otherMode = pd.otherMode === 'recommend' ? 'recommend' : (pd.otherMode === 'input' ? 'input' : '');
+            picks = (pd.picks || []).slice();
+            extras = (pd.extras || []).slice();
+        } else if (pf && pf.value) {
+            // 兼容旧版文本偏好（灵感抽取 / 手动输入）：按关键词归类到面板
+            var toks = this.splitPrefTokens(pf.value);
+            toks.forEach(function (t) {
+                if (self.isSpotTypeKey(t)) { if (spotTypes.indexOf(t) < 0) spotTypes.push(t); return; }
+                if (/^(人文历史|历史|人文)$/.test(t)) { if (spotTypes.indexOf('人文类') < 0) spotTypes.push('人文类'); return; }
+                if (/^(自然|自然风光|山水)$/.test(t)) { if (spotTypes.indexOf('自然景观') < 0) spotTypes.push('自然景观'); return; }
+                if (/^(当地)?美食$|^吃$|^吃的$/.test(t)) { if (foods.indexOf('当地美食') < 0) foods.push('当地美食'); return; }
+                if (/^(拍照|亲子|放松慢游|户外徒步|早起避峰)$/.test(t)) { if (extras.indexOf(t) < 0) extras.push(t); return; }
+                if (foods.indexOf(t) < 0) foods.push(t);
+            });
+        }
+        var base = this.buildPrefSummary(foods, spotTypes, other, otherMode, extras, []);
+        var summary = this.buildPrefSummary(foods, spotTypes, other, otherMode, extras, picks);
+        // 未设置任何偏好时保持提示文案
+        if (!foods.length && !spotTypes.length && !picks.length) summary = '未设置，点「展开设置」添加美食或景点类型';
+        this.setData({
+            prefFoods: foods,
+            prefSpotTypes: spotTypes,
+            prefOtherInput: other,
+            prefOtherMode: otherMode,
+            prefPicks: picks,
+            prefExtras: extras,
+            spotTypeOptions: this.buildSpotTypeOptions(spotTypes),
+            prefOtherOn: spotTypes.indexOf('其他') >= 0,
+            prefSummary: summary,
+            prefErr: '',
+            prefPreview: base,
+        });
+    },
+
+    /** 面板内实时预览（草稿状态，不写回字段） */
+    refreshPrefPreview: function () {
+        var base = this.buildPrefSummary(
+            this.data.prefFoods, this.data.prefSpotTypes,
+            this.data.prefOtherInput, this.data.prefOtherMode,
+            this.data.prefExtras, this.data.prefPicks
+        );
+        this.setData({ prefPreview: base });
+    },
+
+    /** 展开/收起偏好折叠面板 */
+    togglePreferencePanel: function () {
+        var open = !this.data.prefOpen;
+        if (open) this.syncPreferenceFromFields();
+        this.setData({ prefOpen: open, prefErr: '' });
+    },
+
+    /** 美食输入框输入（不立即加入，点「添加」或回车加入） */
+    onPrefFoodInput: function (e) {
+        this.setData({ prefFoodInput: (e && e.detail && e.detail.value) || '', prefErr: '' });
+    },
+
+    /** 添加一个或多个美食偏好（支持输入「杭帮菜、火锅」一次添加两项） */
+    addPrefFood: function () {
+        var tokens = this.splitPrefTokens(this.data.prefFoodInput);
+        if (!tokens.length) {
+            this.setData({ prefErr: '请输入美食名称或菜系，例如 杭帮菜、火锅、小龙虾' });
+            return;
+        }
+        var foods = (this.data.prefFoods || []).slice();
+        tokens.forEach(function (t) {
+            if (foods.indexOf(t) < 0 && foods.length < 8) foods.push(t);
+        });
+        this.setData({ prefFoods: foods, prefFoodInput: '', prefErr: '' });
+        this.refreshPrefPreview();
+    },
+
+    /** 删除某个已添加的美食偏好 */
+    removePrefFood: function (e) {
+        var idx = Number(e.currentTarget.dataset.idx);
+        var foods = (this.data.prefFoods || []).filter(function (_, i) { return i !== idx; });
+        this.setData({ prefFoods: foods, prefErr: '' });
+        this.refreshPrefPreview();
+    },
+
+    /** 选择/取消景点类型（可多选）；取消「其他」时清空其输入与推荐状态 */
+    togglePrefSpotType: function (e) {
+        var t = e.currentTarget.dataset.type;
+        if (!this.isSpotTypeKey(t)) return;
+        var types = (this.data.prefSpotTypes || []).slice();
+        var at = types.indexOf(t);
+        if (at >= 0) types.splice(at, 1);
+        else types.push(t);
+        var patch = {
+            prefSpotTypes: types,
+            spotTypeOptions: this.buildSpotTypeOptions(types),
+            prefOtherOn: types.indexOf('其他') >= 0,
+            prefErr: '',
+        };
+        if (t === '其他' && at >= 0) {
+            patch.prefOtherInput = '';
+            patch.prefOtherMode = '';
+        }
+        this.setData(patch);
+        this.refreshPrefPreview();
+    },
+
+    /** 「其他」类型的自定义输入：一旦输入内容即按输入检索 */
+    onPrefOtherInput: function (e) {
+        var val = (e && e.detail && e.detail.value) || '';
+        var mode = this.data.prefOtherMode;
+        if (String(val).trim()) mode = 'input';
+        else if (mode === 'input') mode = '';
+        this.setData({ prefOtherInput: val, prefOtherMode: mode, prefErr: '' });
+        this.refreshPrefPreview();
+    },
+
+    /** 选择「其他」后点击「推荐」：由系统推荐当地热门景点 */
+    usePrefOtherRecommend: function () {
+        var types = (this.data.prefSpotTypes || []).slice();
+        if (types.indexOf('其他') < 0) types.push('其他');
+        this.setData({
+            prefSpotTypes: types,
+            spotTypeOptions: this.buildSpotTypeOptions(types),
+            prefOtherOn: true,
+            prefOtherInput: '',
+            prefOtherMode: 'recommend',
+            prefErr: '',
+        });
+        this.refreshPrefPreview();
+    },
+
+    /**
+     * 从微信原生地图选点（美食店 / 景点）：
+     * 调起 wx.chooseLocation，拿到真实名称、地址与坐标，应用后直接进入结果与地图标记。
+     */
+    pickPreferenceOnMap: function (e) {
+        var self = this;
+        var kind = (e.currentTarget.dataset.kind === 'spot') ? 'spot' : 'food';
+        wx.chooseLocation({
+            success: function (res) {
+                if (!res || !res.name) {
+                    self.setData({ prefErr: '未选择有效地点，请在地图上点选具体位置' });
+                    return;
+                }
+                var picks = (self.data.prefPicks || []).slice();
+                if (picks.length >= 6) {
+                    self.setData({ prefErr: '最多添加 6 个地图选点，可先删除不用的地点' });
+                    return;
+                }
+                picks.push({
+                    id: 'pick-' + Date.now(),
+                    name: res.name,
+                    address: res.address || (res.name + '（地图选点）'),
+                    lat: res.latitude,
+                    lon: res.longitude,
+                    kind: kind,
+                });
+                self.setData({ prefPicks: picks, prefErr: '' });
+                self.refreshPrefPreview();
+                wx.showToast({ title: '已添加：' + res.name, icon: 'none' });
+            },
+            fail: function (err) {
+                var msg = (err && err.errMsg) || '';
+                if (/cancel/.test(msg)) return; // 用户主动取消不提示
+                self.setData({ prefErr: '地图选点未完成：需要位置权限，请在设置中允许后重试' });
+            },
+        });
+    },
+
+    /** 删除某个地图选点 */
+    removePrefPick: function (e) {
+        var id = e.currentTarget.dataset.id;
+        var picks = (this.data.prefPicks || []).filter(function (p) { return p.id !== id; });
+        this.setData({ prefPicks: picks, prefErr: '' });
+        this.refreshPrefPreview();
+    },
+
+    /** 删除某个「其他偏好」（来自灵感抽取的 拍照/亲子 等） */
+    removePrefExtra: function (e) {
+        var idx = Number(e.currentTarget.dataset.idx);
+        var extras = (this.data.prefExtras || []).filter(function (_, i) { return i !== idx; });
+        this.setData({ prefExtras: extras, prefErr: '' });
+        this.refreshPrefPreview();
+    },
+
+    /** 应用偏好：写回「偏好」字段（value 摘要 + prefData 结构化），供生成方案与真实场所检索 */
+    applyPreference: function () {
+        var foods = (this.data.prefFoods || []).slice();
+        var types = (this.data.prefSpotTypes || []).slice();
+        var picks = (this.data.prefPicks || []).slice();
+        var extras = (this.data.prefExtras || []).slice();
+        var hasOther = types.indexOf('其他') >= 0;
+        var other = String(this.data.prefOtherInput || '').trim();
+        var mode = this.data.prefOtherMode;
+        if (hasOther && mode !== 'recommend' && !other) {
+            this.setData({ prefErr: '已选择「其他」：请输入具体类型（如 主题乐园、动物园），或点击「推荐」由系统推荐当地热门景点' });
+            return;
+        }
+        if (!foods.length && !types.length && !picks.length) {
+            this.setData({ prefErr: '请至少添加一项美食（如 杭帮菜），或选择一种景点类型' });
+            return;
+        }
+        if (hasOther && mode !== 'recommend' && other) mode = 'input';
+        var prefData = {
+            foods: foods,
+            spotTypes: types,
+            other: hasOther ? other : '',
+            otherMode: hasOther ? mode : '',
+            picks: picks,
+            extras: extras,
+        };
+        // 字段 value 只保存基础摘要（不含「地图选点 N 处」提示），避免评分拆词混入噪声
+        var baseSummary = this.buildPrefSummary(foods, types, prefData.other, prefData.otherMode, extras, []);
+        var displaySummary = this.buildPrefSummary(foods, types, prefData.other, prefData.otherMode, extras, picks);
+        var fields = (this.data.fields || []).map(function (f) {
+            if (f.key !== '偏好') return f;
+            return {
+                key: f.key,
+                value: baseSummary,
+                conf: 1,
+                source: '偏好面板（美食 + 景点类型 + 地图选点）',
+                editable: true,
+                prefData: prefData,
+            };
+        });
+        store.save({ extracted: fields });
+        this.setData({
+            fields: fields,
+            prefOpen: false,
+            prefErr: '',
+            prefSummary: displaySummary,
+            prefPreview: baseSummary,
+        });
+        wx.showToast({ title: '偏好已应用', icon: 'success' });
+    },
+
+    /** 清空偏好面板与字段 */
+    clearPreference: function () {
+        var fields = (this.data.fields || []).map(function (f) {
+            if (f.key !== '偏好') return f;
+            return { key: f.key, value: '', conf: 0.3, source: '未设置，请展开「偏好」添加', editable: true };
+        });
+        store.save({ extracted: fields });
+        this.setData({
+            fields: fields,
+            prefOpen: false,
+            prefFoods: [],
+            prefFoodInput: '',
+            prefSpotTypes: [],
+            prefOtherInput: '',
+            prefOtherMode: '',
+            prefPicks: [],
+            prefExtras: [],
+            prefErr: '',
+            prefPreview: '',
+            prefOtherOn: false,
+            spotTypeOptions: this.buildSpotTypeOptions([]),
+            prefSummary: '未设置，点「展开设置」添加美食或景点类型',
+        });
+        wx.showToast({ title: '偏好已清空', icon: 'success' });
+    },
+
     /* ==================== 云端协同（一起规划） ==================== */
 
     /**
@@ -849,6 +1232,8 @@ Page({
         this.syncLocationFromFields(fields);
         this.syncTimeFromFields(fields);
         this.syncTransportFromFields(fields);
+        // 偏好面板展开期间不覆盖草稿（如地图选点返回触发 onShow 时，未应用的草稿不能丢）
+        if (!this.data.prefOpen) this.syncPreferenceFromFields(fields);
         this.refreshTicketUrls();
     },
 
@@ -1150,8 +1535,8 @@ Page({
                 return;
             }
 
-            // 先按偏好检索目的地具体门店（实时 POI 可选，失败回退内置门店库），再生成方案
-            poiApi.search(ctx.destination, ctx.preferenceText, origin).then(function (poiResult) {
+            // 先按结构化偏好检索目的地真实景点/美食门店（实时 POI 可选，失败回退内置场所库），再生成方案
+            poiApi.search(ctx.destination, ctx.prefData || ctx.preferenceText, origin).then(function (poiResult) {
                 ctx.poiResult = poiResult;
                 var result = engine.generateCandidates(ctx);
                 var list = (poiResult && poiResult.list) || [];
@@ -1164,7 +1549,8 @@ Page({
                     poiSource: poiResult.source || '',
                     poiLive: !!poiResult.live,
                     poiFallbackText: poiResult.fallbackText || '',
-                    poiKeyword: ctx.preferenceText || '',
+                    poiNote: poiResult.note || '',
+                    poiKeyword: self.data.prefSummary || ctx.preferenceText || '',
                     mapMarkers: self.makeMarkers(self.data.mapLat, self.data.mapLon, self.data.locLabel || ctx.destination, list),
                 });
 
@@ -1231,6 +1617,7 @@ Page({
         this.syncLocationFromFields(fresh);
         this.syncTimeFromFields(fresh);
         this.syncTransportFromFields(fresh);
+        this.syncPreferenceFromFields(fresh);
         store.save({ extracted: fresh });
     },
 
@@ -1282,7 +1669,8 @@ Page({
                     (d.items || []).forEach(function (it) {
                         timeline.push({
                             day: d.label, date: d.date, time: it.time, title: it.title,
-                            place: '', affected: !!it.affected, backup: it.buffer || '',
+                            place: it.poi ? (it.poi.name + ' · ' + it.poi.address) : '',
+                            affected: !!it.affected, backup: it.buffer || '',
                             period: it.period || '', status: '已确定',
                         });
                     });

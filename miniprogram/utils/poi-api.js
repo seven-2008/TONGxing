@@ -1,110 +1,179 @@
 /**
- * 偏好落地 · POI 检索统一入口（实时可选 + 内置兜底）
+ * 偏好落地 · POI 检索统一入口（实时可选 + 内置真实场所库兜底）
  * ============================================================
- * 默认使用 utils/poi-db.js 的内置真实门店库，零配置、离线可用、立即可运行。
+ * 默认使用 utils/poi-db.js + utils/poi-places.js 的内置真实场所库，
+ * 零配置、离线可用、立即可运行（45 个城市、400+ 景点/美食门店与街区）。
+ *
  * 如需升级为实时 POI 检索：
  *   1. 在腾讯位置服务控制台申请 WebService API Key（https://lbs.qq.com/）
  *   2. 把下方 MAP_KEY 换成自己的 Key
  *   3. 在微信公众平台「开发管理 → 服务器域名 → request合法域名」加入 https://apis.map.qq.com
- *   4. 重新编译；界面徽章会从「内置门店库·参考」变为「实时 POI」
+ *   4. 重新编译；界面徽章会从「内置场所库」变为「实时 POI」
  *
- * 任何网络失败、超时、配额不足都静默回退内置库，并通过 source 如实告知用户来源。
+ * 任何网络失败、超时、配额不足都静默回退内置场所库，并通过 source 如实告知用户来源。
  *
- * 依赖：utils/poi-db.js（内置库与距离计算）、utils/city-profiles.js。
+ * prefInput 支持两种形式：
+ *   - 结构化：{ foods: ['杭帮菜'], spotTypes: ['历史类','其他'], other: '游乐园', otherMode: 'input'|'recommend', picks: [...] }
+ *   - 旧版自由文本：'杭帮菜 · 拍照'
  */
 var poiDb = require('./poi-db');
 var cityProfiles = require('./city-profiles');
 
-/** 腾讯位置服务 WebService Key；留空即走内置门店库 */
+/** 腾讯位置服务 WebService Key；留空即走内置场所库 */
 var MAP_KEY = '';
 var REQUEST_TIMEOUT = 8000;
 
-/** 从偏好文本里挑出最适合做 POI 检索的关键词 */
-function pickKeyword(text) {
-    var tokens = String(text || '').split(/\s*[·,，、/；;]\s*/).filter(Boolean);
-    // 优先选含具体菜系/品类的词，其次用第一个词
-    for (var i = 0; i < tokens.length; i += 1) {
-        if (/(菜|小吃|火锅|面|馆|茶|店|肉|粽|鸭|鱼)/.test(tokens[i])) return tokens[i];
+/** 从偏好中提取用于实时检索的关键词与类别 */
+function liveTasks(pref) {
+    var tasks = [];
+    pref.foods.forEach(function (kw) {
+        if (!/^(当地)?美食$/.test(kw)) tasks.push({ keyword: kw, kind: 'food' });
+    });
+    if (pref.foods.some(function (kw) { return /^(当地)?美食$/.test(kw); })) {
+        tasks.push({ keyword: '美食', kind: 'food' });
     }
-    return tokens[0] || '';
+    pref.spotTypes.forEach(function (t) {
+        if (t !== '其他') tasks.push({ keyword: t.replace(/类$/, ''), kind: 'spot' });
+    });
+    if (pref.spotTypes.indexOf('其他') >= 0) {
+        if (pref.otherMode === 'input' && pref.other) tasks.push({ keyword: pref.other, kind: 'spot' });
+        else tasks.push({ keyword: '景点', kind: 'spot' });
+    }
+    return tasks;
 }
 
-/**
- * 检索目的地具体门店/场所。
- * @param {string} city 目的地城市
- * @param {string} preferenceText 偏好文本
- * @param {object} origin 可选 {lat, lon} 真实定位坐标
- * @returns Promise<{list, source, live, fallbackText}>
- */
-function search(city, preferenceText, origin) {
-    var normalizedCity = cityProfiles.normalizeCity(city || '');
-    var keyword = pickKeyword(preferenceText);
-    var fallback = function (reason) {
-        var r = poiDb.searchPois(normalizedCity, preferenceText, origin);
-        if (reason) r.fallbackReason = reason;
-        return r;
-    };
-
-    if (!MAP_KEY || !keyword || !normalizedCity) {
-        return Promise.resolve(fallback(''));
-    }
-    if (!wx || !wx.request) {
-        return Promise.resolve(fallback('当前环境不支持网络检索'));
-    }
-
+/** 调用腾讯位置服务地点搜索，返回统一结构的条目数组 */
+function requestPlace(keyword, city, kind, center) {
     return new Promise(function (resolve) {
+        if (!wx || !wx.request) { resolve([]); return; }
         wx.request({
             url: 'https://apis.map.qq.com/ws/place/v1/search',
             method: 'GET',
             timeout: REQUEST_TIMEOUT,
             data: {
                 keyword: keyword,
-                boundary: 'region(' + normalizedCity + ',0)',
+                boundary: 'region(' + city + ',0)',
                 key: MAP_KEY,
-                page_size: 5,
+                page_size: 4,
                 orderby: '_distance',
             },
             success: function (res) {
                 var d = res && res.data ? res.data : null;
-                if (!d || d.status !== 0 || !Array.isArray(d.data) || d.data.length === 0) {
-                    resolve(fallback('实时检索无结果，已回退内置门店库'));
-                    return;
-                }
-                var cc = cityProfiles.coords(normalizedCity) || { lat: 30.27, lon: 120.15 };
-                var center = (origin && origin.lat && origin.lon &&
-                    poiDb.distanceKm(origin.lat, origin.lon, cc.lat, cc.lon) <= 80) ? origin : cc;
-                var list = d.data.slice(0, 4).map(function (p) {
+                if (!d || d.status !== 0 || !Array.isArray(d.data)) { resolve([]); return; }
+                var list = d.data.slice(0, 3).map(function (p) {
                     var loc = p.location || {};
+                    var lat = Number(loc.lat) || null;
+                    var lon = Number(loc.lng) || null;
+                    var dist = (center && lat && lon) ? poiDb.distanceKm(center.lat, center.lon, lat, lon) : 0;
                     return {
-                        name: p.title || '本地门店',
-                        category: p.category || keyword,
-                        address: p.address || (normalizedCity + '（实时检索结果）'),
-                        lat: Number(loc.lat || 0),
-                        lon: Number(loc.lng || 0),
-                        avgPrice: null,                       // 腾讯 place/v1 不返回人均，不编造
-                        signature: p.category || '营业状态与价格以门店实时信息为准',
-                        distanceKm: poiDb.distanceKm(center.lat, center.lon, Number(loc.lat), Number(loc.lng)),
+                        name: p.title || (keyword + '门店'),
+                        kind: kind,
+                        category: kind === 'food' ? (p.category || keyword) : keyword,
+                        address: p.address || (city + '（实时检索结果）'),
+                        lat: lat,
+                        lon: lon,
+                        avgPrice: null,
+                        signature: kind === 'food' ? (p.category || '营业状态与价格以门店实时信息为准') : '',
+                        highlight: kind === 'spot' ? (p.category || '实时检索结果，营业状态以现场为准') : '',
+                        ticket: '',
+                        exact: true,
+                        matched: keyword,
+                        distanceKm: dist,
+                        distanceFrom: dist && center ? center.from : '',
                         source: '腾讯位置服务·实时 POI',
                         live: true,
-                        exact: true,
                     };
                 });
-                resolve({
-                    list: list,
-                    source: '腾讯位置服务·实时 POI（营业状态以门店实时信息为准）',
-                    live: true,
-                    fallbackText: '',
-                });
+                resolve(list);
             },
-            fail: function () {
-                resolve(fallback('实时检索不可用，已回退内置门店库'));
-            },
+            fail: function () { resolve([]); },
         });
     });
 }
 
+/** 确保每个分组至少有内容（实时结果缺失时保留内置结果） */
+function mergeLive(builtin, liveByKind, pref) {
+    var foods = builtin.foods.slice();
+    var spots = builtin.spots.slice();
+    var liveFoods = liveByKind.food || [];
+    var liveSpots = liveByKind.spot || [];
+    if (liveFoods.length) {
+        foods = foods.filter(function (x) { return x.live; }).concat(liveFoods);
+    }
+    if (liveSpots.length) {
+        spots = spots.filter(function (x) { return x.live; }).concat(liveSpots);
+    }
+    var foodItems = foods.slice(0, 6);
+    var spotItems = spots.slice(0, 6);
+    var groups = [];
+    if (foodItems.length) {
+        groups.push({ key: 'food', title: '美食门店', keyword: pref.foods.join('、') || '实时检索', note: '', items: foodItems });
+    }
+    if (spotItems.length) {
+        var label = pref.spotTypes.map(function (t) { return t === '其他' ? ('其他' + (pref.otherMode === 'recommend' ? '·推荐' : (pref.other ? '·' + pref.other : ''))) : t; }).join('、');
+        groups.push({ key: 'spot', title: '景点场所', keyword: label || '实时检索', note: '', items: spotItems });
+    }
+    var list = [];
+    var seen = {};
+    foodItems.concat(spotItems).forEach(function (it) {
+        var k = it.kind + '|' + it.name;
+        if (seen[k]) return;
+        seen[k] = true;
+        list.push(it);
+    });
+    return Object.assign({}, builtin, {
+        foods: foodItems,
+        spots: spotItems,
+        list: list,
+        groups: groups,
+        live: true,
+        source: '腾讯位置服务·实时 POI（营业状态以门店实时信息为准）',
+        note: '',
+    });
+}
+
+/**
+ * 检索目的地真实场所。
+ * @param {string} city 目的地城市
+ * @param {object|string} prefInput 结构化偏好或旧版偏好文本
+ * @param {object} origin 可选 {lat, lon} 真实定位坐标
+ * @returns Promise<{city, covered, foods, spots, recommendedSpots, list, groups, source, live, fallbackText, note}>
+ */
+function search(city, prefInput, origin) {
+    var builtin = poiDb.searchPreference(city, prefInput, origin);
+    var pref = poiDb.normalizePref(prefInput);
+    var tasks = liveTasks(pref);
+    if (!MAP_KEY || !tasks.length || builtin.emptyPref) {
+        if (!MAP_KEY && builtin.live === false) builtin.liveEnabled = false;
+        return Promise.resolve(builtin);
+    }
+    if (typeof wx === 'undefined' || !wx.request || !builtin.city) {
+        return Promise.resolve(builtin);
+    }
+    var cc = cityProfiles.coords(builtin.city) || { lat: 30.27, lon: 120.15 };
+    var center = (origin && origin.lat && origin.lon &&
+        poiDb.distanceKm(origin.lat, origin.lon, cc.lat, cc.lon) <= 80)
+        ? { lat: origin.lat, lon: origin.lon, from: '当前位置' }
+        : { lat: cc.lat, lon: cc.lon, from: '城市中心' };
+
+    var reqs = tasks.slice(0, 4).map(function (t) {
+        return requestPlace(t.keyword, builtin.city, t.kind, center).then(function (list) {
+            return { kind: t.kind, list: list };
+        });
+    });
+    return Promise.all(reqs).then(function (groups) {
+        var liveByKind = {};
+        groups.forEach(function (g) {
+            liveByKind[g.kind] = (liveByKind[g.kind] || []).concat(g.list);
+        });
+        if (!(liveByKind.food && liveByKind.food.length) && !(liveByKind.spot && liveByKind.spot.length)) {
+            return builtin;
+        }
+        return mergeLive(builtin, liveByKind, pref);
+    }).catch(function () { return builtin; });
+}
+
 module.exports = {
     search,
-    pickKeyword,
     isLiveEnabled: function () { return !!MAP_KEY; },
 };
