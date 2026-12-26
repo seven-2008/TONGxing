@@ -287,7 +287,7 @@
 }
 .pref-name { flex: 1; font-size: 25rpx; font-weight: 600; color: #1f2329; }
 .pref-input-row { display: flex; align-items: center; }
-.pref-input { flex: 1; margin-bottom: 0; font-size: 24rpx; }
+.pref-input { flex: 1; width: auto; min-width: 0; margin-bottom: 0; font-size: 24rpx; }
 .pref-add {
     flex: none; margin-left: 12rpx; padding: 14rpx 24rpx;
     border-radius: 12rpx; background: #0e7c66; color: #ffffff; font-size: 23rpx;
