@@ -17,6 +17,7 @@
 
 var cityProfiles = require('./city-profiles');
 var extract = require('./extract');
+var ticketParser = require('./ticket-parser');
 var poiDb = require('./poi-db');
 
 // 7 个评价维度：key / 名称 / 默认权重 / 方向(正/负)
@@ -146,10 +147,13 @@ function scoreCandidate(candidate, ctx, weights) {
     // 时间可行度
     var timeScore = typeof ctx.freeCoverage === 'number' ? Math.round(ctx.freeCoverage * 100) : 70;
     if (candidate.hasBuffer) timeScore = Math.min(100, timeScore + 8);
+    if (candidate.ticketOptimized) timeScore = Math.min(100, timeScore + 6);
     raw.time = timeScore;
     details.push(makeDetail('time', timeScore, w.time, 1,
-        '共同空闲覆盖 ' + (typeof ctx.freeCoverage === 'number' ? Math.round(ctx.freeCoverage * 100) + '%' : '未录入') + (candidate.hasBuffer ? ' · 含缓冲' : ''),
-        '成员与时间 / 人工录入'));
+        '共同空闲覆盖 ' + (typeof ctx.freeCoverage === 'number' ? Math.round(ctx.freeCoverage * 100) + '%' : '未录入')
+        + (candidate.hasBuffer ? ' · 含缓冲' : '')
+        + (candidate.ticketOptimized ? ' · 已按 ' + candidate.ticketCount + ' 段车票时段避让' : ''),
+        '成员与时间 / 车票图片识别 / 人工录入'));
 
     // 交通与路况（负向：分值越高表示风险越大，作为扣分）
     var riskScore = (ctx.roadRisks || []).length * 18; // 每条路况风险扣 18
@@ -235,8 +239,10 @@ function generateCandidates(ctx) {
             estimate: estimate,
             tags: tpl.tags || [],
             spots: tpl.spots || [],
-            days: buildDays(tpl.spots, c.dates, c.weatherLevel, c.startTime, c.endTime, pois),
+            days: buildDays(tpl.spots, c.dates, c.weatherLevel, c.startTime, c.endTime, pois, c.transportTickets, c.destination),
             preferencePois: pois,                 // 具体门店/场所明细，供方案页直接反馈
+            ticketOptimized: !!(c.transportTickets && c.transportTickets.length),
+            ticketCount: (c.transportTickets || []).length,
             poiSource: poiResult.source || '',
             poiLive: !!poiResult.live,
             poiFallbackText: poiResult.fallbackText || '',
@@ -276,6 +282,7 @@ function generateCandidates(ctx) {
         generatedAt: new Date().toISOString(),
         dataBoundary: '报价为内置参考价（非实时成交价）；天气来自城市画像缓存，界面需标注来源；' +
             (pois.length ? '偏好门店按「' + (poiResult.source || '内置门店库') + '」给出，营业状态以门店为准；' : '') +
+            (c.transportTickets && c.transportTickets.length ? '车票信息来自图片识别或手动校对，车次与时刻请以官方票据为准，时间轴已按乘车时段避让；' : '') +
             '本地规则生成，可逐项修正。',
     };
 }
@@ -327,10 +334,51 @@ function periodOf(time) {
 }
 
 /**
- * 把活动点铺到按天时间轴（上午/下午/晚上 + 缓冲）。
- * 日期区间自动展开为逐日；有偏好门店时，每天午间插入一个具体门店条目（含地址/人均/距离）。
+ * 根据车票时间窗口调整当日可用游玩时段：
+ * - 到达后（noTourBefore 之后）才可开始游玩；发车前（noTourAfter 之前）必须结束游玩；
+ * - 可用时长不足 90 分钟时，当天不安排游玩，仅保留交通条目；
+ * - 可用时段被压缩时，把活动点重新均匀分配到可用区间，避免全挤在乘车时段。
  */
-function buildDays(spots, dates, weatherLevel, startTime, endTime, pois) {
+function adjustSlotsForWindow(slots, win, count) {
+    var before = win && win.noTourBefore ? toMinutes(win.noTourBefore) : -1;
+    var after = win && win.noTourAfter ? toMinutes(win.noTourAfter) : -1;
+    var baseStart = toMinutes(slots[0]) >= 0 ? toMinutes(slots[0]) : 9 * 60;
+    var minStart = before >= 0 ? before : baseStart;
+    var maxEnd = after >= 0 ? after : 20 * 60 + 45;
+    if (maxEnd - minStart < 90) return [];
+    var n = Math.min(Math.max(count || slots.length, 1), 6);
+    var kept = slots.filter(function (t) {
+        var m = toMinutes(t);
+        return m >= minStart && m <= maxEnd;
+    });
+    if (kept.length >= n) return kept;
+    // 原时段大部分被占用：在可用区间内按活动数均匀分布，避免多个活动挤在同一时段
+    var span = maxEnd - minStart;
+    var out = [];
+    for (var i = 0; i < n; i += 1) {
+        out.push(fromMinutes(minStart + span * (i + 0.25) / n));
+    }
+    return out;
+}
+
+/** 保证同一天时间轴条目时间互不重复（供 WXML wx:key="time" 使用） */
+function dedupeTimes(items) {
+    for (var i = 1; i < items.length; i += 1) {
+        var prev = toMinutes(items[i - 1].time);
+        var cur = toMinutes(items[i].time);
+        if (prev >= 0 && cur >= 0 && cur <= prev) {
+            items[i].time = fromMinutes(Math.min(23 * 60 + 55, prev + 5));
+        }
+    }
+    return items;
+}
+
+/**
+ * 把活动点铺到按天时间轴（上午/下午/晚上 + 缓冲）。
+ * 日期区间自动展开为逐日；有偏好门店时每天午间插入具体门店；
+ * 有车票/机票时按乘车时段避让，并插入「交通 · 车次」与「抵达」条目。
+ */
+function buildDays(spots, dates, weatherLevel, startTime, endTime, pois, tickets, destination) {
     var hasPoi = !!(pois && pois.length);
     var slots = buildSlots(startTime, endTime, hasPoi);
     var range = extract.parseDateRange(dates);
@@ -341,36 +389,55 @@ function buildDays(spots, dates, weatherLevel, startTime, endTime, pois) {
         : (range ? extract.expandDates(range.start, range.end)
             : String(dates || '').split('~').map(function (s) { return s.trim(); }).filter(Boolean));
     var dayCount = parts.length || 1;
+    var windows = ticketParser.buildTicketWindows(tickets, parts, destination);
     var days = [];
     for (var d = 0; d < dayCount; d += 1) {
+        var date = parts[d] || ('Day ' + (d + 1));
+        var win = windows[date] || { depart: [], arrive: [], noTourBefore: '', noTourAfter: '', optimized: false };
         // 把具体门店插在首个景点之后（午间），其余景点顺延
         var sequence = [];
         if (hasPoi) {
             sequence.push({ title: spots[0] || '城市漫游' });
             var poi = pois[d % pois.length];
-            sequence.push({
-                title: poi.name,
-                poi: poi,
-                isPoi: true,
-            });
+            sequence.push({ title: poi.name, poi: poi, isPoi: true });
             for (var k = 1; k < spots.length; k += 1) sequence.push({ title: spots[k] });
         } else {
             for (var j = 0; j < spots.length; j += 1) sequence.push({ title: spots[j] });
         }
+        var daySlots = adjustSlotsForWindow(slots, win, sequence.length);
         var items = [];
-        for (var i = 0; i < sequence.length; i += 1) {
-            var t = slots[i % slots.length];
+        for (var i = 0; i < sequence.length && daySlots.length; i += 1) {
+            var t = daySlots[i % daySlots.length];
             var item = {
                 time: t,
                 title: sequence[i].title,
                 period: periodOf(t),
                 affected: weatherLevel === 'low' && !sequence[i].isPoi && i >= 2,
-                buffer: '预留 30 分钟转场',
+                buffer: win.optimized ? '已按车票时间避让乘车时段' : '预留 30 分钟转场',
             };
             if (sequence[i].poi) item.poi = sequence[i].poi;
             items.push(item);
         }
-        days.push({ date: parts[d] || ('Day ' + (d + 1)), label: 'Day ' + (d + 1), items: items });
+        // 插入交通与抵达条目（按时间排序后在时间轴中真实呈现）
+        win.arrive.concat(win.depart).forEach(function (tr) {
+            items.push({
+                time: tr.time,
+                title: tr.title,
+                period: periodOf(tr.time),
+                isTicket: true,
+                ticket: tr.ticket,
+                buffer: tr.buffer,
+                affected: false,
+            });
+        });
+        items.sort(function (a, b) { return toMinutes(a.time) - toMinutes(b.time); });
+        dedupeTimes(items);
+        days.push({
+            date: date,
+            label: 'Day ' + (d + 1),
+            items: items,
+            ticketOptimized: win.optimized,
+        });
     }
     return days;
 }

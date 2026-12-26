@@ -10,8 +10,9 @@
  * 不调用在线大模型。若未来接入云端 LLM，可替换 extract() 内部实现，
  * 但必须保持返回结构 { key, value, conf, source, editable } 不变。
  *
- * 依赖：无。
+ * 依赖：utils/ticket-parser.js（交通字段的车票文本解析，仅 toConstraints 使用）。
  */
+var ticketParser = require('./ticket-parser');
 
 /** 从一段文本中抽取字段列表；输入为灵感数组 [{text,from,...}] */
 function extractAll(inspirations) {
@@ -218,7 +219,16 @@ function toConstraints(fields) {
             var c = v.match(/\d+/);
             obj.count = c ? Number(c[0]) : 0;
         }
-        if (f.key === '交通') obj.transport = v;
+        if (f.key === '交通') {
+            obj.transport = v;
+            // 车票图片识别出的结构化票据优先；否则尝试从手动输入的车次文本解析
+            if (f.tickets && f.tickets.length) {
+                obj.transportTickets = f.tickets;
+            } else if (v && /(?:[GDCZTK]\d{1,4}|[A-Z]{2}\d{3,4})/.test(v)) {
+                var parsedTicket = ticketParser.parseTicketText(v, { baseYear: new Date().getFullYear() });
+                if (parsedTicket) obj.transportTickets = [parsedTicket];
+            }
+        }
         if (f.key === '偏好') {
             obj.preferenceText = v;                         // 保留原始偏好措辞，供具体门店检索
             obj.preferences = v.split(/\s*[·,，]\s*/).filter(Boolean);

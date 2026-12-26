@@ -1,0 +1,9 @@
+{
+  "name": "ticket",
+  "version": "1.0.0",
+  "description": "交通票据图片识别云函数：调用微信云开发 AI 视觉模型提取车票/机票文字，供前端解析并优化时间规划",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

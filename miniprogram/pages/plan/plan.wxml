@@ -66,6 +66,40 @@
             <text class="conf" wx:else>已修正</text>
         </view>
 
+        <!-- 交通票据图片：添加车票 → 自动扫描车次/时刻 → 优化每日时间轴 -->
+        <view class="ticket-block" wx:if="{{fields.length}}">
+            <view class="ticket-head">
+                <text class="ticket-h">交通票据 · 添加车票图片自动扫描</text>
+                <view class="ticket-add" bindtap="addTicketImages" wx:if="{{!ticketBusy}}">＋ 添加图片</view>
+                <view class="ticket-add ticket-add-busy" wx:else>识别中…</view>
+            </view>
+            <view class="ticket-thumbs" wx:if="{{ticketImages.length}}">
+                <view class="ticket-thumb" wx:for="{{ticketImages}}" wx:key="id">
+                    <image class="ticket-img" wx:if="{{item.tempPath || item.tempFileURL}}" src="{{item.tempPath || item.tempFileURL}}" mode="aspectFill" bindtap="previewTicketImage" data-id="{{item.id}}" />
+                    <view class="ticket-img ticket-img-none" wx:else bindtap="previewTicketImage" data-id="{{item.id}}">✎</view>
+                    <text class="ticket-st {{item.status === '已识别' ? 'st-ok' : ''}}">{{item.status}}</text>
+                    <view class="ticket-del" bindtap="removeTicketImage" data-id="{{item.id}}">×</view>
+                </view>
+            </view>
+            <text class="ticket-msg" wx:if="{{ticketMsg}}">{{ticketMsg}}</text>
+            <view class="ticket-list" wx:if="{{tickets.length}}">
+                <view class="ticket-card" wx:for="{{tickets}}" wx:key="id">
+                    <view class="tk-top">
+                        <text class="tk-code">{{item.code || item.type}}</text>
+                        <text class="tk-type">{{item.type}}</text>
+                    </view>
+                    <text class="tk-route">{{item.from || '出发地'}} → {{item.to || '目的地'}}</text>
+                    <text class="tk-time">{{item.departDate}} {{item.departTime}}{{item.arriveTime ? ' – ' + item.arriveTime : ''}}{{item.price ? ' · ¥' + item.price : ''}}</text>
+                </view>
+            </view>
+            <view class="ticket-edit-toggle" bindtap="toggleTicketEdit">{{ticketEditOpen ? '收起手动校对 ▲' : '手动校对 / 补录车票 ▼'}}</view>
+            <view class="ticket-edit" wx:if="{{ticketEditOpen}}">
+                <textarea class="ticket-textarea" value="{{ticketEditText}}" bindinput="onTicketEditInput" placeholder="粘贴车票文字，例如：G1234 杭州东→厦门北 2026-12-28 09:15–13:40 票价328" maxlength="1000" />
+                <view class="btn-primary" bindtap="applyTicketEdit">应用校对结果</view>
+            </view>
+            <text class="src">识别结果仅用于时间规划辅助，车次与时刻请以官方票据为准；图片上传至私有云存储，不公开分享。</text>
+        </view>
+
         <!-- 时间折叠选择器：展开后选年-月-日至年-月-日，具体时间选填 -->
         <view class="time-panel" wx:if="{{timeOpen}}">
             <text class="tp-h">选择出行时间（起止日期决定行程天数）</text>
@@ -202,11 +236,12 @@
                 <view class="day-line" wx:for="{{item.days}}" wx:for-item="d" wx:key="label">
                     <text class="day-lbl">{{d.label}} · {{d.date}}</text>
                     <view class="day-items">
-                        <view class="day-item" wx:for="{{d.items}}" wx:for-item="it" wx:key="time">
+                        <view class="day-item {{it.isTicket ? 'di-ticket' : ''}}" wx:for="{{d.items}}" wx:for-item="it" wx:key="time">
                             <text class="di-time">{{it.time}}</text>
                             <view class="di-body">
                                 <text class="di-title {{it.affected ? 'di-affected' : ''}}">{{it.title}}</text>
                                 <text class="di-poi" wx:if="{{it.poi}}">{{it.poi.address}} · {{it.poi.signature}}</text>
+                                <text class="di-ticket-note" wx:if="{{it.isTicket}}">{{it.buffer}}</text>
                             </view>
                         </view>
                     </view>

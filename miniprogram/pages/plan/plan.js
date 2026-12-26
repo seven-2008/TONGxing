@@ -16,6 +16,7 @@ var engine = require('../../utils/plan-engine');
 var tripApi = require('../../utils/trip-api');
 var weatherApi = require('../../utils/weather-api');
 var poiApi = require('../../utils/poi-api');
+var ticketParser = require('../../utils/ticket-parser');
 
 Page({
     data: {
@@ -56,6 +57,14 @@ Page({
         poiLive: false,      // 是否实时 POI
         poiFallbackText: '', // 无精确命中时的同类建议
         poiKeyword: '',      // 当前偏好原文
+
+        // 交通票据图片与自动识别（仅影响「交通」输入块与每日时间轴）
+        ticketImages: [],      // [{id, tempPath, fileID, status, text, err}]
+        tickets: [],           // 结构化票据 [{type, code, from, to, departDate, departTime, arriveTime, price, seat}]
+        ticketBusy: false,     // 上传/识别中，防重复点击
+        ticketMsg: '',         // 行内状态提示
+        ticketEditOpen: false, // 手动校对面板
+        ticketEditText: '',    // 手动校对文本
 
         // 时间折叠选择器（只影响「时间」输入行，其余字段保持原样）
         timeOpen: false,          // 折叠面板是否展开
@@ -263,6 +272,228 @@ Page({
         });
     },
 
+    /* ==================== 交通票据图片与自动识别 ==================== */
+
+    /**
+     * 选择车票/机票/行程单图片（拍照或相册，最多 3 张）。
+     * 图片上传到云存储私有目录 tickets/{openid}/，仅用于识别，不公开分享。
+     * 上传后自动触发云函数识别；云开发不可用时仍可手动校对。
+     */
+    addTicketImages: function () {
+        var self = this;
+        if (this.data.ticketBusy) return;
+        wx.chooseMedia({
+            count: 3,
+            mediaType: ['image'],
+            sourceType: ['album', 'camera'],
+            sizeType: ['compressed'],
+            success: function (res) {
+                var files = (res && res.tempFiles) || [];
+                if (!files.length) return;
+                var st = store.getState();
+                var openid = (st.profile && st.profile.openid) || 'local';
+                var added = files.map(function (f, idx) {
+                    return {
+                        id: 'ti-' + Date.now() + '-' + idx,
+                        tempPath: f.tempFilePath,
+                        fileID: '',
+                        status: '上传中',
+                        text: '',
+                        err: '',
+                    };
+                });
+                var all = self.data.ticketImages.concat(added);
+                self.setData({ ticketImages: all, ticketBusy: true, ticketMsg: '正在上传车票图片…' });
+
+                var tasks = added.map(function (item, idx) {
+                    if (!wx.cloud || !wx.cloud.uploadFile) {
+                        item.status = '需校对';
+                        item.err = '云存储不可用，请手动校对';
+                        return Promise.resolve();
+                    }
+                    var ext = (item.tempPath.match(/\.(\w+)$/) || [,'jpg'])[1];
+                    return wx.cloud.uploadFile({
+                        cloudPath: 'tickets/' + openid + '/' + Date.now() + '_' + idx + '.' + ext,
+                        filePath: item.tempPath,
+                    }).then(function (up) {
+                        item.fileID = up.fileID;
+                        item.status = '待识别';
+                    }).catch(function (e) {
+                        item.status = '需校对';
+                        item.err = (e && e.errMsg) || '上传失败';
+                    });
+                });
+                Promise.all(tasks).then(function () {
+                    self.setData({ ticketImages: all });
+                    self.recognizeTickets();
+                });
+            },
+        });
+    },
+
+    /** 调用 ticket 云函数识别车票图片，解析为结构化票据并写回「交通」字段 */
+    recognizeTickets: function () {
+        var self = this;
+        var list = this.data.ticketImages || [];
+        var ids = [];
+        list.forEach(function (it) { if (it.fileID && !it.text) ids.push(it.fileID); });
+        if (!ids.length || !wx.cloud || !wx.cloud.callFunction) {
+            this.setData({ ticketBusy: false });
+            this.applyTicketResults('云开发 AI 识别未启用，可点「手动校对」填写车票信息');
+            return;
+        }
+        this.setData({ ticketMsg: '正在自动扫描车票信息…' });
+        wx.cloud.callFunction({
+            name: 'ticket',
+            data: { action: 'recognize', fileIDs: ids },
+        }).then(function (res) {
+            var r = res && res.result || {};
+            var texts = {};
+            var errs = {};
+            (r.data && r.data.results || []).forEach(function (x) { texts[x.fileID] = x.text; });
+            (r.errors || []).forEach(function (x) { errs[x.fileID] = x.msg; });
+            var next = (self.data.ticketImages || []).map(function (it) {
+                if (texts[it.fileID]) {
+                    return Object.assign({}, it, { text: texts[it.fileID], status: '已识别', err: '' });
+                }
+                if (errs[it.fileID]) {
+                    return Object.assign({}, it, { status: '需校对', err: errs[it.fileID] });
+                }
+                return it;
+            });
+            self.setData({ ticketImages: next });
+            self.applyTicketResults(r.ok ? '已自动扫描车票并优化时间规划，请核对识别结果' : ((r.msg || '识别未完成') + '，可手动校对'));
+        }).catch(function (e) {
+            var msg = (e && e.errMsg) || '云函数 ticket 未部署或调用失败';
+            self.setData({
+                ticketImages: (self.data.ticketImages || []).map(function (it) {
+                    return it.fileID && !it.text ? Object.assign({}, it, { status: '需校对', err: msg }) : it;
+                }),
+            });
+            self.applyTicketResults('自动识别暂不可用（' + msg + '），请点「手动校对」');
+        });
+    },
+
+    /**
+     * 汇总全部 OCR 文本 → 结构化票据 → 写回「交通」字段与本地存储。
+     * 若行程时间尚未设置，则按票据日期自动填充起止日期。
+     */
+    applyTicketResults: function (msg) {
+        var self = this;
+        var list = this.data.ticketImages || [];
+        var texts = [];
+        list.forEach(function (it) { if (it.text) texts.push(it.text); });
+        var fields = (this.data.fields || []).map(function (f) { return Object.assign({}, f); });
+        var tf = null;
+        fields.forEach(function (f) { if (f.key === '时间') tf = f; });
+        var defaultDate = (tf && tf.timeRange && tf.timeRange.start) || '';
+        var tickets = ticketParser.parseTickets(texts, { baseYear: new Date().getFullYear(), defaultDate: defaultDate });
+        var transportText = ticketParser.ticketsToTransportText(tickets);
+
+        fields = fields.map(function (f) {
+            if (f.key !== '交通') return f;
+            if (!tickets.length) return f;
+            return Object.assign({}, f, {
+                value: transportText,
+                conf: 1,
+                source: '车票图片识别（可手动校对）',
+                editable: true,
+                tickets: tickets,
+            });
+        });
+
+        // 行程时间未设置时，按票据日期自动填入起止日期（不覆盖用户已选时间）
+        var autoTimeMsg = '';
+        if (tickets.length && tf && (!tf.value || /未设置/.test(tf.value))) {
+            var dates = [];
+            tickets.forEach(function (t) {
+                if (t.departDate) dates.push(t.departDate);
+                if (t.arriveDate) dates.push(t.arriveDate);
+            });
+            dates.sort();
+            if (dates.length) {
+                var start = dates[0];
+                var end = dates[dates.length - 1];
+                fields = fields.map(function (f) {
+                    if (f.key !== '时间') return f;
+                    return Object.assign({}, f, {
+                        value: start + ' ~ ' + end,
+                        conf: 1,
+                        source: '按车票日期自动填充',
+                        timeRange: { start: start, end: end, startTime: '', endTime: '' },
+                    });
+                });
+                autoTimeMsg = '，并已按车票日期填入出行时间';
+            }
+        }
+
+        // 持久化：不保存临时路径，避免下次进入失效
+        var persisted = list.map(function (it) {
+            return {
+                id: it.id,
+                fileID: it.fileID,
+                status: it.status,
+                text: it.text,
+                err: it.err,
+            };
+        });
+        store.save({ extracted: fields, tickets: tickets, ticketImages: persisted });
+        this.setData({
+            fields: fields,
+            tickets: tickets,
+            ticketBusy: false,
+            ticketMsg: (msg || '') + (tickets.length ? ('，识别到 ' + tickets.length + ' 段行程' + autoTimeMsg) : ''),
+        });
+        this.syncTimeFromFields(fields);
+    },
+
+    /** 预览车票原图 */
+    previewTicketImage: function (e) {
+        var id = e.currentTarget.dataset.id;
+        var list = this.data.ticketImages || [];
+        var urls = [];
+        var current = '';
+        list.forEach(function (it) {
+            var u = it.tempPath || it.tempFileURL || it.fileID;
+            if (!u) return;
+            urls.push(u);
+            if (it.id === id) current = u;
+        });
+        if (urls.length) wx.previewImage({ urls: urls, current: current || urls[0] });
+    },
+
+    /** 删除某张车票图片并重新解析剩余票据 */
+    removeTicketImage: function (e) {
+        var id = e.currentTarget.dataset.id;
+        var next = (this.data.ticketImages || []).filter(function (it) { return it.id !== id; });
+        this.setData({ ticketImages: next });
+        this.applyTicketResults('已移除该票据');
+    },
+
+    /** 打开/收起手动校对面板 */
+    toggleTicketEdit: function () {
+        var open = !this.data.ticketEditOpen;
+        var text = '';
+        if (open) {
+            (this.data.ticketImages || []).forEach(function (it) { if (it.text) text += (text ? '\n' : '') + it.text; });
+        }
+        this.setData({ ticketEditOpen: open, ticketEditText: text });
+    },
+
+    onTicketEditInput: function (e) {
+        this.setData({ ticketEditText: e.detail.value });
+    },
+
+    /** 应用手动校对的票据文本，重新解析并优化时间轴 */
+    applyTicketEdit: function () {
+        var text = String(this.data.ticketEditText || '').trim();
+        if (!text) { this.setData({ ticketMsg: '请先粘贴或输入车票信息' }); return; }
+        var next = (this.data.ticketImages || []).filter(function (it) { return it.id !== 'ticket-manual'; });
+        next.push({ id: 'ticket-manual', tempPath: '', fileID: '', status: '已校对', text: text, err: '' });
+        this.setData({ ticketImages: next, ticketEditOpen: false });
+        this.applyTicketResults('已按校对内容更新车票信息');
+    },
+
     /* ==================== 云端协同（一起规划） ==================== */
 
     /**
@@ -408,9 +639,32 @@ Page({
         var st = store.getState();
         var fields = (st.extracted && st.extracted.length) ? st.extracted : extract.extractAll(st.inspirations || []);
         if (!fields.length) fields = extract.extractAll([]); // 返回 7 个空字段
-        this.setData({ fields: fields, cityList: cityProfiles.listCities() });
+        this.setData({
+            fields: fields,
+            cityList: cityProfiles.listCities(),
+            tickets: st.tickets || [],
+            ticketImages: st.ticketImages || [],
+        });
         this.syncCityIndex(fields);
         this.syncTimeFromFields(fields);
+        this.refreshTicketUrls();
+    },
+
+    /** 为持久化的私有云存储票据换取临时展示链接 */
+    refreshTicketUrls: function () {
+        var self = this;
+        var ids = [];
+        (this.data.ticketImages || []).forEach(function (it) { if (it.fileID) ids.push(it.fileID); });
+        if (!ids.length || !wx.cloud || !wx.cloud.getTempFileURL) return;
+        wx.cloud.getTempFileURL({ fileList: ids }).then(function (res) {
+            var urls = {};
+            (res && res.fileList || []).forEach(function (x) { urls[x.fileID] = x.tempFileURL; });
+            self.setData({
+                ticketImages: (self.data.ticketImages || []).map(function (it) {
+                    return urls[it.fileID] ? Object.assign({}, it, { tempFileURL: urls[it.fileID] }) : it;
+                }),
+            });
+        }).catch(function () { /* 临时链接失败不影响已识别票据信息 */ });
     },
 
     /* ==================== 时间折叠选择器（年-月-日 + 选填具体时间） ==================== */

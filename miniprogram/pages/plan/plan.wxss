@@ -198,3 +198,64 @@
 .vote-cloud { display: flex; align-items: center; margin-top: 16rpx; padding: 12rpx 18rpx; border-radius: 10rpx; background: #f0f4f3; }
 .vc-num { font-size: 24rpx; font-weight: 600; color: #0e7c66; }
 .vc-mine { margin-left: 16rpx; font-size: 21rpx; color: #fff; background: #0e7c66; padding: 4rpx 12rpx; border-radius: 8rpx; }
+
+/* ===== 交通票据图片与自动识别 ===== */
+.ticket-block {
+    margin-top: 14rpx; padding: 18rpx;
+    border-radius: 14rpx; background: #f6f9f8;
+    border: 2rpx solid #e3eeea;
+}
+.ticket-head { display: flex; align-items: center; justify-content: space-between; }
+.ticket-h { font-size: 24rpx; font-weight: 600; color: #1f2329; }
+.ticket-add {
+    flex: none; margin-left: 12rpx; padding: 8rpx 18rpx;
+    border-radius: 12rpx; background: #0e7c66; color: #ffffff; font-size: 22rpx;
+}
+.ticket-add-busy { background: #9aa0a8; }
+.ticket-thumbs { display: flex; flex-wrap: wrap; margin-top: 14rpx; }
+.ticket-thumb { position: relative; width: 136rpx; margin: 0 14rpx 14rpx 0; }
+.ticket-img {
+    display: block; width: 136rpx; height: 136rpx;
+    border-radius: 10rpx; background: #e8f0ec; border: 2rpx solid #d9e8e1;
+}
+.ticket-img-none {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 44rpx; color: #0e7c66;
+}
+.ticket-st {
+    display: block; margin-top: 4rpx; font-size: 19rpx; color: #b7791f; text-align: center;
+}
+.ticket-st.st-ok { color: #0e7c66; }
+.ticket-del {
+    position: absolute; top: -10rpx; right: -10rpx;
+    width: 36rpx; height: 36rpx; line-height: 32rpx; text-align: center;
+    border-radius: 50%; background: #ffffff; color: #c0392b;
+    border: 2rpx solid #e8eef0; font-size: 26rpx;
+}
+.ticket-msg { display: block; margin-top: 8rpx; font-size: 21rpx; color: #0e7c66; line-height: 1.45; }
+.ticket-list { margin-top: 12rpx; }
+.ticket-card {
+    margin-top: 10rpx; padding: 14rpx 16rpx;
+    border-radius: 12rpx; background: #ffffff; border: 2rpx solid #e8f0ec;
+}
+.tk-top { display: flex; align-items: center; justify-content: space-between; }
+.tk-code { font-size: 28rpx; font-weight: 700; color: #0e7c66; }
+.tk-type { padding: 4rpx 12rpx; border-radius: 14rpx; background: #e8f4ef; color: #0e7c66; font-size: 19rpx; }
+.tk-route { display: block; margin-top: 6rpx; font-size: 25rpx; color: #1f2329; }
+.tk-time { display: block; margin-top: 4rpx; font-size: 21rpx; color: #646a73; }
+.ticket-edit-toggle {
+    margin-top: 12rpx; font-size: 22rpx; color: #0e7c66; text-align: center;
+    padding: 12rpx; border-radius: 10rpx; background: #ffffff; border: 2rpx solid #d9e8e1;
+}
+.ticket-edit { margin-top: 12rpx; }
+.ticket-textarea {
+    width: 100%; min-height: 160rpx; padding: 14rpx; box-sizing: border-box;
+    border-radius: 10rpx; background: #ffffff; border: 2rpx solid #d9e8e1;
+    font-size: 23rpx; color: #1f2329; line-height: 1.5; margin-bottom: 12rpx;
+}
+
+/* 按车票时间优化后的交通条目 */
+.di-ticket { padding: 10rpx 12rpx; border-radius: 10rpx; background: #eaf5f0; }
+.di-ticket .di-time { color: #0e7c66; font-weight: 600; }
+.di-ticket .di-title { color: #0e7c66; font-weight: 600; }
+.di-ticket-note { display: block; margin-top: 4rpx; font-size: 19rpx; color: #4a6b62; }
