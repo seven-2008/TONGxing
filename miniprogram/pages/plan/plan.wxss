@@ -162,6 +162,12 @@
 .poi-exact.exact { background: #e8f8ef; color: #0e7c66; }
 .poi-addr { display: block; margin-top: 8rpx; font-size: 22rpx; color: #4a6b62; line-height: 1.45; }
 .poi-meta { display: block; margin-top: 6rpx; font-size: 21rpx; color: #0e7c66; }
+/* 双距离：距当前位置 / 距城市中心（同一行自动换行） */
+.poi-dists { display: flex; flex-wrap: wrap; margin-top: 6rpx; }
+.poi-dist {
+    display: inline-block; margin-right: 18rpx; margin-bottom: 2rpx;
+    font-size: 21rpx; color: #0e7c66;
+}
 .poi-sign { display: block; margin-top: 4rpx; font-size: 20rpx; color: #8a9099; }
 
 .score-toggle {

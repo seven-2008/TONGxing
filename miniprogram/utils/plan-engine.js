@@ -297,6 +297,7 @@ function generateCandidates(ctx) {
             ticketCount: (c.transportTickets || []).length,
             poiSource: (poiResult && poiResult.source) || '',
             poiLive: !!(poiResult && poiResult.live),
+            poiOriginOk: !!(poiResult && poiResult.originOk),   // 场所是否带「距当前位置」（需真实定位）
             poiFallbackText: (poiResult && poiResult.fallbackText) || '',
             pros: idx === 0 ? ['覆盖主要地标', '动线成熟'] : idx === 1 ? '人文线索强' : '节奏轻松',
             cons: idx === 0 ? '人流较多' : idx === 1 ? '需提前预约' : '打卡点较少',

@@ -14,6 +14,17 @@
 
 ---
 
+## [2026-12-26] 场所距离改为双距离：距当前位置 + 距城市中心 — 数据 + 检索 + 前端
+- 改动：
+  - 检索：`miniprogram/utils/poi-db.js` 重写 `resolveCenter`，在原有主距离基准（`distanceKm / distanceFrom`，用于排序与兼容）之外同时保留 `cityCenter`（目的地城市中心）与 `userOrigin`（设备真实定位）；新增 `distanceFields(lat, lon, center)` 统一计算 `cityDistKm`（距城市中心）与 `originDistKm`（距当前位置），球面距离 100 km 以上取整、以内保留 1 位小数；`toFoodItem / toSpotItem / picksToItems` 全部改用该函数输出两个新字段；检索结果新增 `originOk` 标记是否传入真实定位；导出 `distanceFields`。
+  - 实时检索：`miniprogram/utils/poi-api.js` 的 `requestPlace` 改用 `poiDb.distanceFields`，`search` 构造的距离基准同时附带 `cityCenter` 与 `userOrigin`，实时 POI 与离线库一致输出双距离。
+  - 引擎：`miniprogram/utils/plan-engine.js` 候选新增 `poiOriginOk`（透传 `poiResult.originOk`）。
+  - 前端：`pages/plan/plan.js` 新增 `userLat / userLon / userLocOk`，`applyRealLocation` 记录设备真实定位（`wx.getLocation` 成功即写入，不随手动切换目的地城市而清除）；`generate` 的 `origin` 改由 `userLat / userLon` 提供（原取 `locLive && mapLat/mapLon`，在手动选城或反向编码回退时会丢失当前位置基准）；`onMapMarkerTap` 弹窗同时输出「距当前位置约 X km」「距城市中心约 Y km」两行（旧字段兜底）。`pages/plan/plan.wxml` 场所卡片距离行改为 `.poi-dists`（有定位同时显示两行，无定位仅显示城市中心，并提示授权定位后重新生成可显示「距当前位置」/「当前位置已更新，点生成候选刷新」）；`pages/plan/plan.wxss` 新增 `.poi-dists / .poi-dist`。
+  - 文档：`miniprogram/真机验证步骤.md` 全国推荐验证表第 2 步补充双距离预期、新增第 9 步双距离验证（本地选本地 / 跨城 / 拒绝授权三种情况）、更新「偏好场所边界」距离说明。
+- 原因：用户反馈场所卡片只有「距城市中心约 1.8 km」，要求同时显示距离当前位置的距离。
+- 影响：方案页候选卡「偏好落地」场所条目与地图标记弹窗的距离文案；未定位时仅显示「距城市中心」并有授权提示；排序、时间轴、地图标记、实时 POI 合并逻辑不变。
+- 验证：全量 JS `node --check`、JSON 解析、`plan.wxml` 栈式标签配对与 `{{}}` 配对校验通过；`poi-db` 单测：用户位于北京天安门（39.9087, 116.3975）选北京 → 四季民福烤鸭店 距城市中心 1.9 km / 距当前位置 0.5 km；同一定位选杭州 → 知味观 距城市中心 2.3 km / 距当前位置 1127 km（跨城主距离仍按城市中心 2.3 km 排序）；无定位 → `originDistKm=0`，仅 1.9 km。页面 mock（`test-dist.js`）：北京→北京弹窗「距当前位置约 0.5 km / 距城市中心约 1.9 km」；北京→杭州弹窗「距当前位置约 1125 km / 距城市中心约 0.9 km」；未定位弹窗仅「距城市中心约 1.8 km」；`test-nation.js`（天水 / 台北 / 朔州）与 `test-plan.js`（合肥）回归通过。
+
 ## [2026-12-26] 全国离线场所库：386 城真实门店/景点 + 「当地美食推荐 / 当地景点推荐」快捷入口 — 数据 + 检索 + 前端
 - 改动：
   - 数据：新增 `miniprogram/utils/poi-nation.js`（约 750 KB，源码由离线构建脚本从 OpenStreetMap 开放数据派生：抓取全国餐饮 `amenity=restaurant|fast_food|food_court|cafe` 与 `tourism` / `historic` / `leisure` / `place_of_worship` 要素共约 31 万条，按 386 个城市中心归属、清洗名称与地址、去重、分类、连锁标记后每城保留 ≤30 家餐饮 + ≤18 个景点；最终覆盖 `china-regions.js` 全部 386 个城市：5,594 家餐饮门店 + 6,524 个景点场所；压缩数组存储 `[名称,地址,纬度,经度,类别,连锁]` / `[名称,地址,纬度,经度,类型下标,子类]`）。导出 `getCity / hasCity / listCities / DATA`。

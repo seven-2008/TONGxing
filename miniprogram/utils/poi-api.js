@@ -67,7 +67,7 @@ function requestPlace(keyword, city, kind, center) {
                     var loc = p.location || {};
                     var lat = Number(loc.lat) || null;
                     var lon = Number(loc.lng) || null;
-                    var dist = (center && lat && lon) ? poiDb.distanceKm(center.lat, center.lon, lat, lon) : 0;
+                    var df = poiDb.distanceFields(lat, lon, center);
                     return {
                         name: p.title || (keyword + '门店'),
                         kind: kind,
@@ -81,8 +81,10 @@ function requestPlace(keyword, city, kind, center) {
                         ticket: '',
                         exact: true,
                         matched: keyword,
-                        distanceKm: dist,
-                        distanceFrom: dist && center ? center.from : '',
+                        distanceKm: df.distanceKm,
+                        distanceFrom: df.distanceFrom,
+                        cityDistKm: df.cityDistKm,
+                        originDistKm: df.originDistKm,
                         source: '腾讯位置服务·实时 POI',
                         live: true,
                     };
@@ -154,10 +156,13 @@ function search(city, prefInput, origin) {
         return Promise.resolve(builtin);
     }
     var cc = cityProfiles.coords(builtin.city) || { lat: 30.27, lon: 120.15 };
-    var center = (origin && origin.lat && origin.lon &&
-        poiDb.distanceKm(origin.lat, origin.lon, cc.lat, cc.lon) <= 80)
-        ? { lat: origin.lat, lon: origin.lon, from: '当前位置' }
-        : { lat: cc.lat, lon: cc.lon, from: '城市中心' };
+    var originPt = (origin && Number(origin.lat) && Number(origin.lon))
+        ? { lat: Number(origin.lat), lon: Number(origin.lon) } : null;
+    var cityCenter = { lat: cc.lat, lon: cc.lon };
+    // 主距离基准：定位点在目的地 80km 内用当前位置，否则用城市中心；同时附带两个基准供双距离展示
+    var center = (originPt && poiDb.distanceKm(originPt.lat, originPt.lon, cc.lat, cc.lon) <= 80)
+        ? { lat: originPt.lat, lon: originPt.lon, from: '当前位置', cityCenter: cityCenter, userOrigin: originPt }
+        : { lat: cc.lat, lon: cc.lon, from: '城市中心', cityCenter: cityCenter, userOrigin: originPt };
 
     var reqs = tasks.slice(0, 4).map(function (t) {
         return requestPlace(t.keyword, builtin.city, t.kind, center).then(function (list) {

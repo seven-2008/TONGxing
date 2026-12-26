@@ -46,6 +46,9 @@ Page({
         locSource: '',       // 地点来源说明
         locBadge: '未定位',  // 实时 / 内置回退 / 省市选择 / 内置坐标 / 手动地点 / 未授权
         locLatLon: '',       // 经纬度展示
+        userLat: 0,          // 设备真实定位纬度（wx.getLocation 成功时写入，不随目的地切换而变）
+        userLon: 0,          // 设备真实定位经度
+        userLocOk: false,    // 是否拿到设备真实定位（用于「距当前位置」距离）
 
         // 地点折叠面板（全国省市两级选择，仿照时间行）
         locationOpen: false,       // 折叠面板是否展开
@@ -251,6 +254,10 @@ Page({
             locSource: (geo && geo.source) || '内置坐标匹配（离线回退）',
             locBadge: live ? '实时' : '内置回退',
             locLatLon: loc.lat.toFixed(4) + ', ' + loc.lon.toFixed(4),
+            // 设备真实定位：独立保存，用户改选其他目的地城市后仍用于「距当前位置」距离
+            userLat: loc.lat,
+            userLon: loc.lon,
+            userLocOk: true,
             mapLat: loc.lat,
             mapLon: loc.lon,
             mapScale: 14,
@@ -324,7 +331,12 @@ Page({
         if (p.ticket) lines.push('门票参考：' + p.ticket);
         if (p.signature) lines.push('招牌：' + p.signature);
         if (p.highlight) lines.push('亮点：' + p.highlight);
-        if (p.distanceKm) lines.push('距' + (p.distanceFrom || (this.data.locLive ? '当前位置' : '城市中心')) + '约 ' + p.distanceKm + ' km');
+        // 同时展示两个距离：距当前位置（设备真实定位）与距城市中心
+        if (p.originDistKm > 0) lines.push('距当前位置约 ' + p.originDistKm + ' km');
+        if (p.cityDistKm > 0) lines.push('距城市中心约 ' + p.cityDistKm + ' km');
+        if (!(p.originDistKm > 0) && !(p.cityDistKm > 0) && p.distanceKm) {
+            lines.push('距' + (p.distanceFrom || '城市中心') + '约 ' + p.distanceKm + ' km');
+        }
         wx.showModal({
             title: p.name,
             content: lines.join('\n'),
@@ -1541,9 +1553,10 @@ Page({
                 ctx.weatherLevel = profile.outdoorSuitability.level;
                 ctx.weatherText = profile.outdoorSuitability.text;
                 ctx.roadRisks = st.scenarios || [];
-                // 真实定位点在目的地内才作为距离基准；否则按城市中心算
-                var origin = (self.data.locLive && self.data.mapLat && self.data.mapLon)
-                    ? { lat: self.data.mapLat, lon: self.data.mapLon } : null;
+                // 「距当前位置」基准：设备真实定位（不随手动切换目的地而变）；
+                // 未拿到定位时为 null，此时只显示「距城市中心」
+                var origin = (self.data.userLocOk && self.data.userLat && self.data.userLon)
+                    ? { lat: self.data.userLat, lon: self.data.userLon } : null;
                 ctx.origin = origin;
             } catch (err) {
                 self.setData({ generating: false, confirmMsg: '生成失败：' + ((err && err.message) || '请重试') });

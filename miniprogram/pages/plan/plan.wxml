@@ -351,6 +351,8 @@
                     <text class="cand-sec-h">偏好落地 · 真实景点与门店</text>
                     <text class="poi-live {{item.poiLive ? 'poi-live-on' : ''}}">{{item.poiLive ? '实时 POI' : '真实场所库'}}</text>
                 </view>
+                <text class="poi-note" wx:if="{{!item.poiOriginOk && !userLocOk}}">未获取当前位置：授权定位后重新生成，可同时显示每个场所「距当前位置」的距离。</text>
+                <text class="poi-note" wx:if="{{!item.poiOriginOk && userLocOk}}">当前位置已更新：点「生成候选方案」刷新后，可同时显示每个场所「距当前位置」的距离。</text>
                 <text class="poi-note" wx:if="{{item.poiNote}}">{{item.poiNote}}</text>
                 <text class="poi-note" wx:if="{{item.poiFallbackText}}">{{item.poiFallbackText}}</text>
                 <view class="poi-map-link" wx:if="{{item.poiMarkerCount > 0}}" bindtap="scrollToMap">地图上查看全部 {{item.poiMarkerCount}} 个场所标记 ↑</view>
@@ -367,7 +369,11 @@
                         </view>
                         <text class="poi-addr">{{p.address}}</text>
                         <text class="poi-meta">{{p.category}}{{p.chain ? ' · 连锁门店' : ''}}{{p.avgPrice ? ' · 人均参考 ¥' + p.avgPrice : ''}}{{p.ticket ? ' · ' + p.ticket : ''}}</text>
-                        <text class="poi-meta" wx:if="{{p.distanceKm > 0}}"> · 距{{p.distanceFrom || '城市中心'}}约 {{p.distanceKm}} km</text>
+                        <view class="poi-dists" wx:if="{{p.originDistKm > 0 || p.cityDistKm > 0 || p.distanceKm > 0}}">
+                            <text class="poi-dist" wx:if="{{p.originDistKm > 0}}">距当前位置约 {{p.originDistKm}} km</text>
+                            <text class="poi-dist" wx:if="{{p.cityDistKm > 0}}">距城市中心约 {{p.cityDistKm}} km</text>
+                            <text class="poi-dist" wx:if="{{!(p.originDistKm > 0) && !(p.cityDistKm > 0) && p.distanceKm > 0}}">距{{p.distanceFrom || '城市中心'}}约 {{p.distanceKm}} km</text>
+                        </view>
                         <text class="poi-sign" wx:if="{{p.signature}}">招牌：{{p.signature}}</text>
                         <text class="poi-sign" wx:if="{{p.highlight}}">亮点：{{p.highlight}}</text>
                         <view class="poi-acts">

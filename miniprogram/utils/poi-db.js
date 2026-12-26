@@ -4,6 +4,11 @@
  * 输入：用户偏好（结构化 prefData 或旧版自由文本）+ 目的地城市 + 可选定位点
  * 输出：按「美食门店 / 景点场所」分组的具体场所，每条含名称、类别、地址、
  *       参考坐标、人均/门票参考（精选库）、距离与来源。
+ *       距离字段同时给出两组：
+ *         - cityDistKm：到目的地城市中心的直线距离（始终计算，供排序与「距城市中心」展示）；
+ *         - originDistKm：到用户真实现位的直线距离（传入 origin 时计算，供「距当前位置」展示）；
+ *         - distanceKm / distanceFrom：主距离（定位点在目的地 80km 内用当前位置，否则用城市中心），
+ *           用于排序与旧版展示兼容。
  *
  * 数据来源（两层合并，精选优先）：
  *   1. utils/poi-places.js：45 个城市的精选场所库（232 景点 + 188 门店/街区，含人均、门票、招牌）。
@@ -237,20 +242,55 @@ function neighborFoods(cityName) {
     return best;
 }
 
-/** 计算距离基准点：定位点在目的地 80km 内用定位点，否则用城市中心 */
+/**
+ * 计算距离基准对象：
+ *   - 主距离基准（center，用于排序）：定位点在目的地 80km 内用定位点，否则用城市中心；
+ *   - 同时保留 cityCenter（目的地城市中心）与 userOrigin（用户真实定位点），
+ *     供每个场所同时展示「距城市中心」与「距当前位置」两个距离。
+ * @param {string} city 目的地城市
+ * @param {object|null} origin 可选 {lat, lon} 设备真实定位
+ * @returns {null|{lat, lon, from, cityCenter, userOrigin}}
+ */
 function resolveCenter(city, origin) {
     var cc = cityProfiles.coords(city);
-    var hasOrigin = !!(origin && origin.lat && origin.lon);
-    if (!hasOrigin) return cc ? { lat: cc.lat, lon: cc.lon, from: '城市中心' } : null;
-    if (cc && distanceKm(origin.lat, origin.lon, cc.lat, cc.lon) > 80) {
-        return { lat: cc.lat, lon: cc.lon, from: '城市中心' };
+    var cityCenter = (cc && cc.lat && cc.lon) ? { lat: Number(cc.lat), lon: Number(cc.lon) } : null;
+    var originPt = (origin && Number(origin.lat) && Number(origin.lon))
+        ? { lat: Number(origin.lat), lon: Number(origin.lon) } : null;
+    var base = null;
+    if (!originPt) {
+        base = cityCenter ? { lat: cityCenter.lat, lon: cityCenter.lon, from: '城市中心' } : null;
+    } else if (cityCenter && distanceKm(originPt.lat, originPt.lon, cityCenter.lat, cityCenter.lon) > 80) {
+        base = { lat: cityCenter.lat, lon: cityCenter.lon, from: '城市中心' };
+    } else {
+        base = { lat: originPt.lat, lon: originPt.lon, from: '当前位置' };
     }
-    return { lat: origin.lat, lon: origin.lon, from: '当前位置' };
+    if (!base) return null;
+    base.cityCenter = cityCenter;
+    base.userOrigin = originPt;
+    return base;
+}
+
+/**
+ * 统一计算一个场所的距离字段（无坐标或基准缺失时均为 0，界面据此隐藏）。
+ * @returns {{distanceKm:number, distanceFrom:string, cityDistKm:number, originDistKm:number}}
+ */
+function distanceFields(lat, lon, center) {
+    var out = { distanceKm: 0, distanceFrom: '', cityDistKm: 0, originDistKm: 0 };
+    var la = Number(lat);
+    var lo = Number(lon);
+    if (!center || !la || !lo) return out;
+    // 展示用距离：100 km 以上取整（跨城距离不需要小数位），100 km 内保留 1 位小数
+    var disp = function (d) { return d >= 100 ? Math.round(d) : d; };
+    out.distanceKm = distanceKm(center.lat, center.lon, la, lo);
+    out.distanceFrom = out.distanceKm ? center.from : '';
+    if (center.cityCenter) out.cityDistKm = disp(distanceKm(center.cityCenter.lat, center.cityCenter.lon, la, lo));
+    if (center.userOrigin) out.originDistKm = disp(distanceKm(center.userOrigin.lat, center.userOrigin.lon, la, lo));
+    return out;
 }
 
 /** 为场所记录补充距离、来源、exact 等展示字段 */
 function toFoodItem(p, center, extra) {
-    var dist = (center && p.lat && p.lon) ? distanceKm(center.lat, center.lon, p.lat, p.lon) : 0;
+    var df = distanceFields(p.lat, p.lon, center);
     return Object.assign({
         name: p.name,
         kind: 'food',
@@ -265,15 +305,17 @@ function toFoodItem(p, center, extra) {
         chain: !!p.chain,
         exact: false,
         matched: '',
-        distanceKm: dist,
-        distanceFrom: dist && center ? center.from : '',
+        distanceKm: df.distanceKm,
+        distanceFrom: df.distanceFrom,
+        cityDistKm: df.cityDistKm,
+        originDistKm: df.originDistKm,
         source: p.osm ? '全国开放地图库·OpenStreetMap 参考' : '内置精选场所库·参考',
         live: false,
     }, extra || {});
 }
 
 function toSpotItem(p, center, extra) {
-    var dist = (center && p.lat && p.lon) ? distanceKm(center.lat, center.lon, p.lat, p.lon) : 0;
+    var df = distanceFields(p.lat, p.lon, center);
     var cat = p.type || '景点';
     if (p.osm && p.subtype) cat = (p.type || '其他') + '·' + p.subtype;
     return Object.assign({
@@ -290,8 +332,10 @@ function toSpotItem(p, center, extra) {
         ticket: p.ticket || '',
         exact: false,
         matched: '',
-        distanceKm: dist,
-        distanceFrom: dist && center ? center.from : '',
+        distanceKm: df.distanceKm,
+        distanceFrom: df.distanceFrom,
+        cityDistKm: df.cityDistKm,
+        originDistKm: df.originDistKm,
         source: p.osm ? '全国开放地图库·OpenStreetMap 参考' : '内置精选场所库·参考',
         live: false,
     }, extra || {});
@@ -350,7 +394,7 @@ function picksToItems(pref, kind, center) {
     return (pref.picks || []).filter(function (x) { return x.kind === kind; }).map(function (x) {
         var lat = Number(x.lat) || null;
         var lon = Number(x.lon) || null;
-        var dist = (center && lat && lon) ? distanceKm(center.lat, center.lon, lat, lon) : 0;
+        var df = distanceFields(lat, lon, center);
         return {
             name: x.name || '地图选点',
             kind: kind,
@@ -364,8 +408,10 @@ function picksToItems(pref, kind, center) {
             ticket: '',
             exact: true,
             matched: '地图选点',
-            distanceKm: dist,
-            distanceFrom: dist && center ? center.from : '',
+            distanceKm: df.distanceKm,
+            distanceFrom: df.distanceFrom,
+            cityDistKm: df.cityDistKm,
+            originDistKm: df.originDistKm,
             source: '地图选点·微信原生地图',
             live: true,
         };
@@ -393,6 +439,7 @@ function searchPreference(city, prefInput, origin) {
     var emptyResult = {
         city: cityName, covered: covered, foods: [], spots: [], recommendedSpots: [],
         list: [], groups: [], source: '', live: false, fallbackText: '', note: '', emptyPref: true,
+        originOk: !!(center && center.userOrigin),   // 是否传入真实定位（用于「距当前位置」）
         query: { foods: pref.foods, spotTypes: pref.spotTypes, other: pref.other, otherMode: pref.otherMode },
     };
     if (isEmptyPref(pref)) {
@@ -663,6 +710,7 @@ function searchPreference(city, prefInput, origin) {
         fallbackText: fallbackText,
         note: note,
         emptyPref: false,
+        originOk: !!(center && center.userOrigin),   // 是否传入真实定位（用于「距当前位置」）
         query: { foods: pref.foods, spotTypes: pref.spotTypes, other: pref.other, otherMode: pref.otherMode },
     };
 }
@@ -679,4 +727,5 @@ module.exports = {
     normalizePref,
     resolveCity,
     distanceKm,
+    distanceFields,
 };
