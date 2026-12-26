@@ -71,19 +71,29 @@ Page({
     },
 
     onLoad: function () {
-        var st = store.getState();
-        // 恢复本机已加入的协同行程索引
-        this.setData({ cloudTrip: st.cloudTrip || null });
-        // 地图初值取常驻城市坐标，避免定位前地图空白；随后自动请求真实定位
-        var d = cityProfiles.coords((st.settings && st.settings.defaultCity) || '') || { city: '杭州', lat: 30.27, lon: 120.15 };
-        this.setData({ mapLat: d.lat, mapLon: d.lon, mapMarkers: this.makeMarkers(d.lat, d.lon, d.city) });
-        this.autoLocate();
+        try {
+            var st = store.getState();
+            // 恢复本机已加入的协同行程索引
+            this.setData({ cloudTrip: st.cloudTrip || null });
+            // 地图初值取常驻城市坐标，避免定位前地图空白；随后自动请求真实定位
+            var d = cityProfiles.coords((st.settings && st.settings.defaultCity) || '') || { city: '杭州', lat: 30.27, lon: 120.15 };
+            this.setData({ mapLat: d.lat, mapLon: d.lon, mapMarkers: this.makeMarkers(d.lat, d.lon, d.city) });
+            this.autoLocate();
+        } catch (err) {
+            // 初始化异常就地提示，避免整页白屏且便于定位原因
+            this.setData({ locMsg: '页面初始化异常：' + ((err && err.message) || '未知错误'), locating: false });
+            wx.showToast({ title: '方案页初始化异常', icon: 'none' });
+        }
     },
 
     onShow: function () {
-        this.loadFields();
-        // 已加入行程：每次进页面静默拉取云端最新数据
-        if (this.data.cloudTrip && this.data.cloudTrip.id) this.refreshCloud(true);
+        try {
+            this.loadFields();
+            // 已加入行程：每次进页面静默拉取云端最新数据
+            if (this.data.cloudTrip && this.data.cloudTrip.id) this.refreshCloud(true);
+        } catch (err) {
+            this.setData({ locMsg: '读取本地数据异常：' + ((err && err.message) || '未知错误') });
+        }
     },
 
     /* ==================== 真实地点与地图（仅地点块） ==================== */

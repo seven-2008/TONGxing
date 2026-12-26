@@ -190,7 +190,8 @@
                         <text class="poi-exact {{p.exact ? 'exact' : ''}}">{{p.exact ? '精确命中' : '同类推荐'}}</text>
                     </view>
                     <text class="poi-addr">{{p.address}}</text>
-                    <text class="poi-meta">{{p.category}}{{p.avgPrice !== null ? ' · 人均参考 ¥' + p.avgPrice : ''}}{{p.distanceKm ? ' · 距' + (locLive ? '当前位置' : '城市中心') + ' ' + p.distanceKm + ' km' : ''}}</text>
+                    <text class="poi-meta">{{p.category}}{{p.avgPrice ? ' · 人均参考 ¥' + p.avgPrice : ''}}</text>
+                    <text class="poi-meta" wx:if="{{p.distanceKm}}"> · 距{{locLive ? '当前位置' : '城市中心'}} {{p.distanceKm}} km</text>
                     <text class="poi-sign">招牌：{{p.signature}}</text>
                 </view>
                 <text class="src">{{item.poiSource}}</text>
