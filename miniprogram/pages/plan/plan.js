@@ -890,6 +890,21 @@ Page({
         this.refreshPrefPreview();
     },
 
+    /** 快捷添加「当地美食」：不指定菜系，按目的地附近独立门店推荐（来自「🍜 当地美食推荐」按钮） */
+    quickAddPrefFood: function (e) {
+        var word = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.word) || '当地美食';
+        var foods = (this.data.prefFoods || []).slice();
+        if (foods.indexOf(word) < 0) {
+            if (foods.length >= 8) {
+                this.setData({ prefErr: '最多添加 8 项美食偏好，可先删除不用的标签' });
+                return;
+            }
+            foods.push(word);
+        }
+        this.setData({ prefFoods: foods, prefErr: '' });
+        this.refreshPrefPreview();
+    },
+
     /** 删除某个已添加的美食偏好 */
     removePrefFood: function (e) {
         var idx = Number(e.currentTarget.dataset.idx);

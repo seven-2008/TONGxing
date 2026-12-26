@@ -211,9 +211,9 @@ function buildTemplatesFromPois(poiResult) {
         : ((poiResult && poiResult.spots) || []);
     if (!rec.length) return GENERIC_TEMPLATES;
     var names = function (arr) { return arr.map(function (p) { return p.name; }); };
-    var hist = rec.filter(function (p) { return p.category === '历史类'; });
-    var cult = rec.filter(function (p) { return p.category === '人文类' || p.category === '其他'; });
-    var nature = rec.filter(function (p) { return p.category === '自然景观'; });
+    var hist = rec.filter(function (p) { return p.type === '历史类'; });
+    var cult = rec.filter(function (p) { return p.type === '人文类' || p.type === '其他'; });
+    var nature = rec.filter(function (p) { return p.type === '自然景观'; });
     var t1 = rec.slice(0, 3);
     var t2 = hist.concat(cult).slice(0, 3);
     var t3 = nature.concat(cult).slice(0, 3);
@@ -328,7 +328,7 @@ function generateCandidates(ctx) {
         if (a.filterPass !== b.filterPass) return a.filterPass ? -1 : 1;
         return b.score - a.score;
     });
-    var sourceText = (poiResult && poiResult.source) || '内置场所库';
+    var sourceText = (poiResult && poiResult.source) || '真实场所库';
     return {
         candidates: candidates.slice(0, 3),
         weights: weights,

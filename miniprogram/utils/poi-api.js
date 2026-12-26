@@ -1,16 +1,18 @@
 /**
- * 偏好落地 · POI 检索统一入口（实时可选 + 内置真实场所库兜底）
+ * 偏好落地 · POI 检索统一入口（离线全国库默认 + 腾讯位置服务实时可选）
  * ============================================================
- * 默认使用 utils/poi-db.js + utils/poi-places.js 的内置真实场所库，
- * 零配置、离线可用、立即可运行（45 个城市、400+ 景点/美食门店与街区）。
+ * 默认使用 utils/poi-db.js 合并的两层离线场所库：
+ *   - utils/poi-nation.js：全国开放地图库（OpenStreetMap 数据派生，386 个城市，6000+ 真实门店与景点）；
+ *   - utils/poi-places.js：45 城精选库（含人均、门票、招牌，优先展示）。
+ * 零配置、离线可用、全国任意城市均可落到真实门店与景点。
  *
- * 如需升级为实时 POI 检索：
+ * 如需升级为实时 POI 检索（可选，需自行申请 Key）：
  *   1. 在腾讯位置服务控制台申请 WebService API Key（https://lbs.qq.com/）
  *   2. 把下方 MAP_KEY 换成自己的 Key
  *   3. 在微信公众平台「开发管理 → 服务器域名 → request合法域名」加入 https://apis.map.qq.com
- *   4. 重新编译；界面徽章会从「内置场所库」变为「实时 POI」
+ *   4. 重新编译；界面徽章会从「真实场所库」变为「实时 POI」
  *
- * 任何网络失败、超时、配额不足都静默回退内置场所库，并通过 source 如实告知用户来源。
+ * 任何网络失败、超时、配额不足都静默回退离线场所库，并通过 source 如实告知用户来源。
  *
  * prefInput 支持两种形式：
  *   - 结构化：{ foods: ['杭帮菜'], spotTypes: ['历史类','其他'], other: '游乐园', otherMode: 'input'|'recommend', picks: [...] }
@@ -19,17 +21,18 @@
 var poiDb = require('./poi-db');
 var cityProfiles = require('./city-profiles');
 
-/** 腾讯位置服务 WebService Key；留空即走内置场所库 */
+/** 腾讯位置服务 WebService Key；留空即走全国离线场所库 */
 var MAP_KEY = '';
 var REQUEST_TIMEOUT = 8000;
 
 /** 从偏好中提取用于实时检索的关键词与类别 */
 function liveTasks(pref) {
     var tasks = [];
+    var genericFood = function (kw) { return /^(当地)?(特色)?美食(推荐|必吃)?$|^当地必吃$|^吃的$|^好吃的$|^当地特色$/.test(String(kw || '').trim()); };
     pref.foods.forEach(function (kw) {
-        if (!/^(当地)?美食$/.test(kw)) tasks.push({ keyword: kw, kind: 'food' });
+        if (!genericFood(kw)) tasks.push({ keyword: kw, kind: 'food' });
     });
-    if (pref.foods.some(function (kw) { return /^(当地)?美食$/.test(kw); })) {
+    if (pref.foods.some(genericFood)) {
         tasks.push({ keyword: '美食', kind: 'food' });
     }
     pref.spotTypes.forEach(function (t) {

@@ -204,6 +204,9 @@
                     <input class="tp-input pref-input" value="{{prefFoodInput}}" bindinput="onPrefFoodInput" bindconfirm="addPrefFood" confirm-type="done" placeholder="如 杭帮菜、火锅、小龙虾、小吃" maxlength="30" />
                     <view class="pref-add" bindtap="addPrefFood">添加</view>
                 </view>
+                <view class="pref-quick-row">
+                    <view class="pref-quick" bindtap="quickAddPrefFood" data-word="当地美食">🍜 当地美食推荐（不指定菜系）</view>
+                </view>
                 <view class="pref-tags" wx:if="{{prefFoods.length}}">
                     <view class="pref-tag" wx:for="{{prefFoods}}" wx:for-item="f" wx:key="*this">
                         <text>{{f}}</text>
@@ -224,6 +227,9 @@
                         <text class="pref-chip-k">{{t.key}}</text>
                         <text class="pref-chip-d">{{t.desc}}</text>
                     </view>
+                </view>
+                <view class="pref-quick-row">
+                    <view class="pref-quick" bindtap="usePrefOtherRecommend">🏞 当地景点推荐（按当地热门自动推荐）</view>
                 </view>
                 <view class="pref-other" wx:if="{{prefOtherOn}}">
                     <text class="pref-other-h">已选「其他」：可输入想去的类型，或点「推荐」由系统推荐当地热门景点</text>
@@ -269,7 +275,7 @@
                 <view class="btn-ghost" bindtap="clearPreference">清空</view>
                 <view class="btn-primary" bindtap="applyPreference">应用偏好</view>
             </view>
-            <text class="src">美食偏好匹配目的地具体门店 / 美食街；景点类型匹配真实景点；「其他」可自定义或由系统推荐。场所来自内置真实场所库（45 城），也可用「地图选点」从微信地图选择真实地点；营业状态、人均与门票以现场为准。</text>
+            <text class="src">美食偏好匹配目的地具体门店 / 美食街；景点类型匹配真实景点；「其他」可自定义或由系统推荐。场所来自全国开放地图场所库（OpenStreetMap 开放数据，覆盖 386 个城市，45 城另有精选数据补充人均/门票/招牌），也可用「地图选点」从微信地图选择真实地点；开放地图未收录门牌时以城市名占位，营业状态、价格与门票以现场为准。</text>
         </view>
 
         <!-- 地点块：真实定位 + 微信原生真实地图（紧邻地点行，其他字段不受影响） -->
@@ -343,7 +349,7 @@
             <view class="cand-sec poi-sec" wx:if="{{(item.poiGroups && item.poiGroups.length > 0) || item.poiNote}}">
                 <view class="poi-sec-head">
                     <text class="cand-sec-h">偏好落地 · 真实景点与门店</text>
-                    <text class="poi-live {{item.poiLive ? 'poi-live-on' : ''}}">{{item.poiLive ? '实时 POI' : '内置场所库'}}</text>
+                    <text class="poi-live {{item.poiLive ? 'poi-live-on' : ''}}">{{item.poiLive ? '实时 POI' : '真实场所库'}}</text>
                 </view>
                 <text class="poi-note" wx:if="{{item.poiNote}}">{{item.poiNote}}</text>
                 <text class="poi-note" wx:if="{{item.poiFallbackText}}">{{item.poiFallbackText}}</text>
@@ -360,7 +366,7 @@
                             <text class="poi-exact {{p.exact ? 'exact' : ''}}">{{p.exact ? '偏好命中' : '同类推荐'}}</text>
                         </view>
                         <text class="poi-addr">{{p.address}}</text>
-                        <text class="poi-meta">{{p.category}}{{p.avgPrice ? ' · 人均参考 ¥' + p.avgPrice : ''}}{{p.ticket ? ' · ' + p.ticket : ''}}</text>
+                        <text class="poi-meta">{{p.category}}{{p.chain ? ' · 连锁门店' : ''}}{{p.avgPrice ? ' · 人均参考 ¥' + p.avgPrice : ''}}{{p.ticket ? ' · ' + p.ticket : ''}}</text>
                         <text class="poi-meta" wx:if="{{p.distanceKm > 0}}"> · 距{{p.distanceFrom || '城市中心'}}约 {{p.distanceKm}} km</text>
                         <text class="poi-sign" wx:if="{{p.signature}}">招牌：{{p.signature}}</text>
                         <text class="poi-sign" wx:if="{{p.highlight}}">亮点：{{p.highlight}}</text>

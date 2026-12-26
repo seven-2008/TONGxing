@@ -3,39 +3,52 @@
  * ============================================================
  * 输入：用户偏好（结构化 prefData 或旧版自由文本）+ 目的地城市 + 可选定位点
  * 输出：按「美食门店 / 景点场所」分组的具体场所，每条含名称、类别、地址、
- *       参考坐标（gcj02 近似）、人均/门票参考、招牌/亮点、距离与来源。
+ *       参考坐标、人均/门票参考（精选库）、距离与来源。
+ *
+ * 数据来源（两层合并，精选优先）：
+ *   1. utils/poi-places.js：45 个城市的精选场所库（232 景点 + 188 门店/街区，含人均、门票、招牌）。
+ *   2. utils/poi-nation.js：全国开放地图场所库（OpenStreetMap 开放数据派生，覆盖 386 个城市，
+ *      约 5,600 家餐饮门店 + 6,500 个景点场所），让全国任意城市都能落到真实门店与景点。
  *
  * 设计要点：
- *   1. 数据来自 utils/poi-places.js（内置真实场所库：45 个城市、400+ 场所）。
- *   2. 美食偏好逐项匹配当地门店/美食街；景点类型按「历史类 / 人文类 / 自然景观 / 其他」筛选；
- *      「其他」支持用户自定义关键词，或选择「推荐」按城市热门场所给出。
+ *   1. 美食偏好逐项匹配当地门店/美食街；未指定具体菜系时优先独立门店（非连锁）。
+ *   2. 景点类型按「历史类 / 人文类 / 自然景观 / 其他」筛选；「其他」支持自定义关键词或「推荐」。
  *   3. 匹配不到时给出当地同类推荐并明确标注「同类推荐」，不编造不存在的店名。
  *   4. 地图选点（wx.chooseLocation 返回的真实地点）优先直接展示。
- *   5. 未收录城市不编造地址：返回明确说明，并提示使用「地图选点」或配置实时 POI Key。
+ *   5. 本市开放地图没有餐饮门店时，才借用 150 公里内最近城市门店并如实标注来源城市。
  *
- * 数据边界：名称、地址、坐标为公开参考信息；人均、门票为参考值；营业状态以现场为准。
- * 依赖：utils/poi-places.js、utils/city-profiles.js。
+ * 数据边界：名称、地址、坐标为公开参考信息；精选库的人均/门票为参考值；营业状态以现场为准。
+ * 依赖：utils/poi-places.js、utils/poi-nation.js、utils/city-profiles.js。
  */
 var places = require('./poi-places');
+var nation = require('./poi-nation');
 var cityProfiles = require('./city-profiles');
 
 /** 美食类同义扩展：把用户口语词映射到场所名称/招牌/类别中的常见词 */
 var FOOD_SYNONYMS = {
     '小龙虾': ['小龙虾', '龙虾', '口味虾', '油爆虾'],
     '烧烤': ['烧烤', '烤', '串'],
+    '烤肉': ['烤肉', '烧烤', '烤'],
     '火锅': ['火锅', '涮', '锅底'],
     '小吃': ['小吃', '美食街', '夜市', '市场'],
     '海鲜': ['海鲜', '蟹', '虾', '贝', '蚝', '鱼'],
-    '咖啡': ['咖啡', 'cafe'],
+    '咖啡': ['咖啡', 'cafe', 'CAFE'],
     '甜品': ['甜品', '冰', '糕', '糖水', '蛋挞', '麻糬', '冰棍'],
     '面': ['面', '粉'],
     '粉': ['粉', '米线', '米粉'],
+    '米粉': ['米粉', '米线', '粉'],
+    '螺蛳粉': ['螺蛳粉', '螺丝粉', '螺粉'],
+    '牛肉面': ['牛肉面', '牛肉麵', '拉面', '兰州'],
+    '麻辣烫': ['麻辣烫', '冒菜', '串串'],
     '早餐': ['早点', '早餐', '包子', '汤包', '粉', '面', '烧麦'],
     '夜宵': ['夜市', '夜宵', '烧烤', '龙虾', '排档'],
     '茶': ['茶', '茶楼', '茶馆', '茶点'],
+    '早茶': ['早茶', '茶楼', '茶点', '点心', '茶餐厅'],
     '川菜': ['川菜', '火锅', '麻婆', '水煮'],
     '粤菜': ['粤菜', '早茶', '茶点', '烧鹅', '肠粉', '点心'],
     '杭帮菜': ['杭帮菜', '西湖醋鱼', '东坡肉', '龙井虾仁', '片儿川'],
+    '藏餐': ['藏餐', '藏', '牦牛'],
+    '羊肉': ['羊肉', '羊', '手抓'],
 };
 
 /** 景点「其他」自定义关键词的同义扩展 */
@@ -110,11 +123,18 @@ function normalizePref(prefInput) {
     var foods = [];
     var spotTypes = [];
     var extras = [];
+    var legacyMode = '';
     tokens.forEach(function (t) {
         if (places.SPOT_TYPES.indexOf(t) >= 0) { spotTypes.push(t); return; }
+        // 自由文本里的「当地景点推荐 / 景点推荐 / 景点」等价于：其他·推荐
+        if (/^(当地)?(热门|人气|必去)?(景点|景区)(推荐|必去)?$|^景点推荐$|^当地景点推荐$/.test(t)) {
+            if (spotTypes.indexOf('其他') < 0) spotTypes.push('其他');
+            legacyMode = 'recommend';
+            return;
+        }
         if (/^(人文历史|历史|人文)$/.test(t)) { spotTypes.push('人文类'); return; }
         if (/^(自然|自然风光|山水)$/.test(t)) { spotTypes.push('自然景观'); return; }
-        if (/^(当地)?美食$|^吃$|^吃的$/.test(t)) { foods.push('当地美食'); return; }
+        if (isGenericFood(t)) { foods.push('当地美食'); return; }
         if (/^(拍照|亲子|放松慢游|户外徒步|早起避峰)$/.test(t)) { extras.push(t); return; }
         foods.push(t);   // 其余词（如「杭帮菜」「火锅」）按美食关键词检索
     });
@@ -122,7 +142,7 @@ function normalizePref(prefInput) {
         foods: cleanList(foods, 8),
         spotTypes: uniq(spotTypes),
         other: '',
-        otherMode: '',
+        otherMode: legacyMode,
         picks: [],
         extras: cleanList(extras, 8),
         legacy: String(prefInput || ''),
@@ -136,16 +156,85 @@ function isEmptyPref(pref) {
 
 /** 泛化美食词（不针对某个菜系，只表示「想吃当地美食」） */
 function isGenericFood(kw) {
-    return /^(当地)?美食$|^吃的$|^好吃的$|^餐厅$|^当地特色$/.test(String(kw || '').trim());
+    return /^(当地)?(特色)?美食(推荐|必吃)?$|^美食推荐$|^当地美食推荐$|^当地必吃$|^吃的$|^好吃的$|^餐厅$|^当地特色$|^特色小吃$/.test(String(kw || '').trim());
 }
 
-/** 解析城市：返回 { city, data }，未收录时 data 为 null */
+/**
+ * 解析城市并合并两层场所数据（精选库优先，开放地图库补充）：
+ *   - 45 城精选库：含人均、门票、招牌、亮点；
+ *   - 全国开放地图库：覆盖 386 城，补充更多门店与景点。
+ * @returns {{city:string, data:null|{city:string, foods:Array, spots:Array, curated:boolean, open:boolean}}}
+ */
 function resolveCity(city) {
     var raw = String(city || '').trim();
     if (!raw) return { city: '', data: null };
     var norm = cityProfiles.normalizeCity(raw);
-    var data = places.getCity(raw) || places.getCity(norm);
-    return { city: data ? data.city : (norm || raw), data: data };
+    var curated = places.getCity(raw) || places.getCity(norm);
+    var open = nation.getCity(raw) || nation.getCity(norm);
+    if (!curated && !open) return { city: norm || raw, data: null };
+    var cityName = curated ? curated.city : open.city;
+    var foods = [];
+    var spots = [];
+    var seenF = {};
+    var seenS = {};
+    var nameKey = function (n) {
+        return String(n || '').replace(/[\s（）()·・\-—]/g, '').replace(/店$/, '');
+    };
+    if (curated) {
+        curated.foods.forEach(function (p) {
+            var k = nameKey(p.name);
+            if (seenF[k]) return;
+            seenF[k] = true;
+            foods.push(p);
+        });
+        curated.spots.forEach(function (p) {
+            var k = nameKey(p.name);
+            if (seenS[k]) return;
+            seenS[k] = true;
+            spots.push(p);
+        });
+    }
+    if (open) {
+        open.foods.forEach(function (p) {
+            var k = nameKey(p.name);
+            if (seenF[k]) return;
+            seenF[k] = true;
+            foods.push(p);
+        });
+        open.spots.forEach(function (p) {
+            var k = nameKey(p.name);
+            if (seenS[k]) return;
+            seenS[k] = true;
+            spots.push(p);
+        });
+    }
+    return { city: cityName, data: { city: cityName, foods: foods, spots: spots, curated: !!curated, open: !!open } };
+}
+
+/**
+ * 本市开放地图没有餐饮门店时，找 100 公里内最近有门店的城市借用数据。
+ * @returns {null|{name:string, dist:number, foods:Array}}
+ */
+function neighborFoods(cityName) {
+    var cc = cityProfiles.coords(cityName);
+    if (!cc) return null;
+    var keys = nation.listCities();
+    var best = null;
+    var bestD = 9999;
+    keys.forEach(function (n) {
+        if (n === cityName) return;
+        var c2 = cityProfiles.coords(n);
+        if (!c2 || !c2.lat || !c2.lon) return;
+        var d = distanceKm(cc.lat, cc.lon, c2.lat, c2.lon);
+        if (d >= bestD || d > 150) return;
+        var row = nation.DATA[n];
+        if (!row || !row[1] || !row[1].length) return;
+        var g = nation.getCity(n);
+        if (!g || !g.foods.length) return;
+        bestD = d;
+        best = { name: n, dist: d, foods: g.foods };
+    });
+    return best;
 }
 
 /** 计算距离基准点：定位点在目的地 80km 内用定位点，否则用城市中心 */
@@ -173,22 +262,25 @@ function toFoodItem(p, center, extra) {
         signature: p.signature || '',
         highlight: '',
         ticket: '',
+        chain: !!p.chain,
         exact: false,
         matched: '',
         distanceKm: dist,
         distanceFrom: dist && center ? center.from : '',
-        source: '内置真实场所库·参考',
+        source: p.osm ? '全国开放地图库·OpenStreetMap 参考' : '内置精选场所库·参考',
         live: false,
     }, extra || {});
 }
 
 function toSpotItem(p, center, extra) {
     var dist = (center && p.lat && p.lon) ? distanceKm(center.lat, center.lon, p.lat, p.lon) : 0;
+    var cat = p.type || '景点';
+    if (p.osm && p.subtype) cat = (p.type || '其他') + '·' + p.subtype;
     return Object.assign({
         name: p.name,
         kind: 'spot',
         type: p.type || '景点',
-        category: p.type || '景点',
+        category: cat,
         address: p.address || '',
         lat: p.lat || null,
         lon: p.lon || null,
@@ -200,7 +292,7 @@ function toSpotItem(p, center, extra) {
         matched: '',
         distanceKm: dist,
         distanceFrom: dist && center ? center.from : '',
-        source: '内置真实场所库·参考',
+        source: p.osm ? '全国开放地图库·OpenStreetMap 参考' : '内置精选场所库·参考',
         live: false,
     }, extra || {});
 }
@@ -233,7 +325,7 @@ function spotScore(p, kw) {
     var k = String(kw || '').trim();
     if (!k) return 0;
     var words = SPOT_SYNONYMS[k] || [k];
-    var hay = [p.name, p.type, p.highlight, p.address].join(' ');
+    var hay = [p.name, p.type, p.category, p.highlight, p.address].join(' ');
     var best = 0;
     words.forEach(function (w) {
         if (hay.indexOf(w) >= 0) {
@@ -328,17 +420,52 @@ function searchPreference(city, prefInput, origin) {
 
     var foodsAll = (data ? data.foods : []).map(function (p) { return toFoodItem(p, center); });
     var spotsAll = (data ? data.spots : []).map(function (p) { return toSpotItem(p, center); });
+    // 开放地图库条目常缺门牌：统一补一句如实的地址占位，避免界面出现空白地址
+    foodsAll.forEach(function (it) {
+        if (!it.address) it.address = it.source.indexOf('OpenStreetMap') >= 0 ? (cityName + '（开放地图未收录门牌）') : '';
+    });
+    spotsAll.forEach(function (it) {
+        if (!it.address) it.address = it.source.indexOf('OpenStreetMap') >= 0 ? (cityName + '（开放地图未收录门牌）') : '';
+    });
+
+    // 开放地图在本市缺少独立餐饮门店时：借用 150 公里内最近城市的独立门店并如实标注
+    var borrowNote = '';
+    if (pref.foods && pref.foods.length) {
+        var localIndep = foodsAll.filter(function (x) { return !x.chain; }).length;
+        if (!foodsAll.length || localIndep < 3) {
+            var nb = neighborFoods(cityName);
+            if (nb) {
+                var existFood = {};
+                foodsAll.forEach(function (x) { existFood[x.name] = true; });
+                var extra = [];
+                nb.foods.forEach(function (p) {
+                    if (p.chain || existFood[p.name]) return;
+                    existFood[p.name] = true;
+                    var it = toFoodItem(p, center);
+                    if (!it.address) it.address = nb.name + '（开放地图未收录门牌）';
+                    extra.push(it);
+                });
+                if (extra.length) {
+                    foodsAll = foodsAll.concat(extra);
+                    borrowNote = '「' + cityName + '」开放地图收录的独立餐饮门店较少，已补充邻近城市「' + nb.name + '」的真实门店';
+                }
+            }
+        }
+    }
 
     // —— 1. 美食门店 ——
     var foodItems = picksToItems(pref, 'food', center);
     var foodNotes = [];
+    if (borrowNote) foodNotes.push(borrowNote);
     var foodKeywords = pref.foods || [];
     if (foodKeywords.length) {
         var fMatched = [];
         var fMissed = [];
         foodKeywords.forEach(function (kw) {
             if (isGenericFood(kw)) {
-                foodsAll.slice().sort(byDistance).forEach(function (p) {
+                var poolG = foodsAll.filter(function (p) { return !p.chain; });
+                if (poolG.length < 3) poolG = foodsAll;
+                poolG.slice().sort(byDistance).forEach(function (p) {
                     fMatched.push(Object.assign({}, p, { exact: true, matched: '当地美食' }));
                 });
                 return;
@@ -368,7 +495,9 @@ function searchPreference(city, prefInput, origin) {
             foodItems = foodItems.concat(fDedup);
             if (fMissed.length) foodNotes.push('「' + fMissed.join('、') + '」未找到直接匹配门店，已补充当地同类推荐');
         } else if (foodsAll.length) {
-            foodsAll.slice().sort(byDistance).slice(0, 3).forEach(function (p) {
+            var poolF = foodsAll.filter(function (p) { return !p.chain; });
+            if (poolF.length < 3) poolF = foodsAll;
+            poolF.slice().sort(byDistance).slice(0, 3).forEach(function (p) {
                 foodItems.push(Object.assign({}, p, { exact: false, matched: foodKeywords.join('、') }));
             });
             foodNotes.push('未找到「' + foodKeywords.join('、') + '」的直接匹配门店，以下为' + cityName + '当地同类推荐');
@@ -489,18 +618,23 @@ function searchPreference(city, prefInput, origin) {
     // —— 5. 说明与来源 ——
     var note = '';
     var fallbackText = foodNotes.concat(spotNotes).filter(Boolean).join('；');
-    var source = '内置真实场所库·参考（地址/坐标/人均门票均为公开参考，营业状态以现场为准）';
+    var source = '精选场所库 · 参考（地址/坐标/人均门票均为公开参考，营业状态以现场为准）';
+    if (data && data.open && data.curated) {
+        source = '精选场所库 + 全国开放地图库（OpenStreetMap）·参考（地址/坐标来自公开数据，营业状态以现场为准）';
+    } else if (data && data.open) {
+        source = '全国开放地图库（OpenStreetMap 开放数据）·参考（地址/坐标为公开参考，部分门店详细门牌未收录，营业状态以现场为准）';
+    }
     if (!covered) {
-        source = '未收录该城市内置场所库';
+        source = '未收录该城市场所库';
         fallbackText = '';
         groups.forEach(function (g) { g.note = ''; });
         if (groups.length) {
-            note = '暂未收录「' + (cityName || '该城市') + '」的内置场所库，以下仅展示你用地图选择的真实地点；可继续用「地图选点」添加，或在 utils/poi-api.js 配置腾讯位置服务 Key 开启实时检索。';
+            note = '暂未收录「' + (cityName || '该城市') + '」的场所库，以下仅展示你用地图选择的真实地点；可继续用「地图选点」添加，或在 utils/poi-api.js 配置腾讯位置服务 Key 开启实时检索。';
         } else {
-            note = '暂未收录「' + (cityName || '该城市') + '」的内置景点与门店数据，未编造结果。你可以在「偏好」面板点「地图选点」从微信地图选择真实地点，或在 utils/poi-api.js 配置腾讯位置服务 Key 开启实时检索。';
+            note = '暂未收录「' + (cityName || '该城市') + '」的景点与门店数据，未编造结果。你可以在「偏好」面板点「地图选点」从微信地图选择真实地点，或在 utils/poi-api.js 配置腾讯位置服务 Key 开启实时检索。';
         }
     } else if (!foodItems.length && !spotItems.length) {
-        note = '已识别偏好，但在「' + cityName + '」内置场所库中未找到可落地场所；可换个关键词，或用「地图选点」指定具体地点。';
+        note = '已识别偏好，但在「' + cityName + '」场所库中未找到可落地场所；可换个关键词，或用「地图选点」指定具体地点。';
     }
     var pickedCount = (pref.picks || []).length;
     if (pickedCount && covered) {
