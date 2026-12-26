@@ -5,13 +5,16 @@
  *   要素确认 → 硬约束过滤 → 加权评分 → 候选方案(≤3) → 查看依据/修正 → 投票 → 一键确定归档
  *
  * 数据来源：extract.js 抽取的字段（用户已可修正）+ city-profiles.js 城市画像 + plan-engine.js 引擎。
- * 全部本地计算，不联网；报价为参考价，界面逐项标注。
+ * 地点块额外接入 weather-api.js 的真实定位与反向地理编码，并在地点下方展示微信原生真实地图；
+ * 定位成功时真实地点写回「地点」字段、实时天气写入 weatherCache，供 generate() 直接消费。
+ * 除地点块外，其余本地计算与报价边界不变（报价为参考价，界面逐项标注）。
  */
 var store = require('../../utils/local-store');
 var extract = require('../../utils/extract');
 var cityProfiles = require('../../utils/city-profiles');
 var engine = require('../../utils/plan-engine');
 var tripApi = require('../../utils/trip-api');
+var weatherApi = require('../../utils/weather-api');
 
 Page({
     data: {
@@ -30,18 +33,156 @@ Page({
         cloudCodeInput: '',  // 行程码输入
         cloudMsg: '',        // 协同操作提示
         cloudBusy: false,    // 防重复提交
+
+        // 真实地点与地图（仅影响「地点」输入块，不改动其他字段与引擎）
+        locLive: false,      // 是否拿到真实定位（反向地理编码成功）
+        locDenied: false,    // 定位权限是否被拒
+        locating: false,     // 定位中，防重复点击
+        locLabel: '',        // 真实地址文字（省市区或最近城市）
+        locCity: '',         // 真实城市名（用于「地点」字段与内置城市对齐）
+        locSource: '',       // 地点来源说明
+        locBadge: '未定位',  // 实时 / 内置回退 / 内置坐标 / 手动地点 / 未授权
+        locLatLon: '',       // 经纬度展示
+        locMsg: '',          // 行内提示（不弹窗）
+        mapLat: 30.27,       // 地图中心纬度（默认常驻城市，定位后更新为真实坐标）
+        mapLon: 120.15,      // 地图中心经度
+        mapScale: 13,
+        mapMarkers: [],      // 地图标记点 [{id, latitude, longitude, name}]
     },
 
     onLoad: function () {
+        var st = store.getState();
         // 恢复本机已加入的协同行程索引
-        var ct = store.getState().cloudTrip || null;
-        this.setData({ cloudTrip: ct });
+        this.setData({ cloudTrip: st.cloudTrip || null });
+        // 地图初值取常驻城市坐标，避免定位前地图空白；随后自动请求真实定位
+        var d = cityProfiles.coords((st.settings && st.settings.defaultCity) || '') || { city: '杭州', lat: 30.27, lon: 120.15 };
+        this.setData({ mapLat: d.lat, mapLon: d.lon, mapMarkers: this.makeMarker(d.lat, d.lon, d.city) });
+        this.autoLocate();
     },
 
     onShow: function () {
         this.loadFields();
         // 已加入行程：每次进页面静默拉取云端最新数据
         if (this.data.cloudTrip && this.data.cloudTrip.id) this.refreshCloud(true);
+    },
+
+    /* ==================== 真实地点与地图（仅地点块） ==================== */
+
+    /** 构造地图标记数组（微信 <map> 需要数组，默认图标无需额外资源） */
+    makeMarker: function (lat, lon, name) {
+        return [{ id: 0, latitude: lat, longitude: lon, name: name || '当前位置', zIndex: 10 }];
+    },
+
+    /**
+     * 自动真实定位：wx.getLocation(gcj02) → 反向地理编码得真实城市 → 拉实时天气。
+     * 天气失败不阻塞地点与地图；权限拒绝只给行内提示与「去设置」，不反复弹窗。
+     */
+    autoLocate: function () {
+        var self = this;
+        if (this.data.locating) return;
+        this.setData({ locating: true, locMsg: '', locDenied: false });
+        weatherApi.getLocation().then(function (loc) {
+            return weatherApi.reverseGeocode(loc.lat, loc.lon).then(function (geo) {
+                return weatherApi.fetchWeather(loc.lat, loc.lon).then(function (w) {
+                    return { loc: loc, geo: geo, weather: w };
+                }).catch(function () {
+                    return { loc: loc, geo: geo, weather: null };
+                });
+            });
+        }).then(function (r) {
+            self.applyRealLocation(r.loc, r.geo, r.weather);
+        }).catch(function (err) {
+            var denied = !!(err && err.code === 'DENIED');
+            self.setData({
+                locating: false,
+                locDenied: denied,
+                locBadge: denied ? '未授权' : '定位失败',
+                locMsg: denied ? '定位权限被拒绝，可点「去设置」或手动填写地点'
+                    : ((err && err.message) || '定位失败，请手动选择城市'),
+                locSource: '未获取实时定位',
+            });
+        });
+    },
+
+    /** 把真实定位结果写回「地点」字段、地图与天气缓存 */
+    applyRealLocation: function (loc, geo, weather) {
+        var realCity = (geo && geo.city) || '';
+        var label = (geo && geo.label) || (loc.lat.toFixed(4) + ', ' + loc.lon.toFixed(4));
+        var live = !!(geo && geo.live);
+        var fields = (this.data.fields || []).map(function (f) {
+            if (f.key !== '地点') return f;
+            return {
+                key: f.key,
+                value: realCity || label,
+                conf: 1,
+                source: live ? '实时定位·反向地理编码' : '定位回退·内置坐标匹配',
+                editable: true,
+            };
+        });
+        // 实时天气按真实城市写入缓存，generate() 无需改动即可消费真实天气
+        if (weather && weather.data && realCity) {
+            var st = store.getState();
+            st.weatherCache = st.weatherCache || {};
+            st.weatherCache[realCity] = {
+                fetchedAt: weather.fetchedAt || Date.now(),
+                data: weather.data,
+                source: weather.source,
+                live: true,
+            };
+            store.save({ weatherCache: st.weatherCache });
+        }
+        // 持久化真实地点，避免 onShow 重新 loadFields 时回退到旧抽取值
+        store.save({ extracted: fields });
+        this.setData({
+            fields: fields,
+            locating: false,
+            locLive: live,
+            locDenied: false,
+            locLabel: label,
+            locCity: realCity,
+            locSource: (geo && geo.source) || '内置坐标匹配（离线回退）',
+            locBadge: live ? '实时' : '内置回退',
+            locLatLon: loc.lat.toFixed(4) + ', ' + loc.lon.toFixed(4),
+            mapLat: loc.lat,
+            mapLon: loc.lon,
+            mapScale: 14,
+            mapMarkers: this.makeMarker(loc.lat, loc.lon, label),
+            locMsg: live ? '' : '反向编码接口不可用，已按最近内置城市匹配',
+        });
+        this.syncCityIndex(fields);
+    },
+
+    /**
+     * 手动改地点或选内置城市时，让地图中心跟随地点。
+     * 若输入与实时定位城市一致，保留真实定位点与「实时」徽章。
+     */
+    syncMapToCity: function (city, source, keepLive) {
+        if (keepLive) return;
+        var c = cityProfiles.coords(city);
+        if (!c) return;
+        this.setData({
+            mapLat: c.lat,
+            mapLon: c.lon,
+            mapScale: 12,
+            mapMarkers: this.makeMarker(c.lat, c.lon, c.city),
+            locBadge: source === '用户选择' ? '内置坐标' : '手动地点',
+            locLabel: c.city + '（内置城市坐标）',
+            locSource: source || '手动填写',
+            locLatLon: c.lat.toFixed(4) + ', ' + c.lon.toFixed(4),
+            locMsg: '',
+        });
+    },
+
+    /** 点击「重新定位」重新获取真实地点 */
+    relocate: function () { this.autoLocate(); },
+
+    /** 权限被拒后打开微信设置页重新授权 */
+    openLocSetting: function () {
+        var self = this;
+        weatherApi.openLocationSetting().then(function (ok) {
+            if (ok) self.autoLocate();
+            else self.setData({ locMsg: '仍未开启定位权限，可手动填写地点或选择内置城市' });
+        });
     },
 
     /* ==================== 云端协同（一起规划） ==================== */
@@ -199,7 +340,8 @@ Page({
         (fields || []).forEach(function (f) { if (f.key === '地点') dest = f.value; });
         // 抽取字段没有地点时，用登录时保存的"常驻城市"作为默认值（替代自动定位）
         var st = store.getState();
-        var fallback = (st.settings && st.settings.defaultCity) || '';
+        // 有真实定位时优先用真实城市，避免恢复抽取后回退到常驻城市
+        var fallback = this.data.locCity || (st.settings && st.settings.defaultCity) || '';
         var use = dest || fallback;
         var idx = this.data.cityList.indexOf(cityProfiles.normalizeCity(use));
         if (!dest && idx >= 0 && use) {
@@ -215,25 +357,31 @@ Page({
         this.setData({ cityIndex: idx });
     },
 
-    /** 用户修正字段值 */
+    /** 用户修正字段值；改「地点」时地图中心同步跟随 */
     onFieldInput: function (e) {
         var key = e.currentTarget.dataset.key;
         var val = e.detail.value;
+        var oldCity = '';
+        (this.data.fields || []).forEach(function (f) { if (f.key === '地点') oldCity = f.value; });
         var fields = this.data.fields.map(function (f) {
             if (f.key === key) { f.value = val; f.conf = 1; f.source = '用户手动修正'; }
             return f;
         });
         this.setData({ fields: fields });
+        if (key === '地点') this.syncMapToCity(val, '用户手动修正', val === oldCity);
     },
 
     pickCity: function (e) {
         var idx = Number(e.detail.value);
         var city = this.data.cityList[idx];
+        var oldCity = '';
+        (this.data.fields || []).forEach(function (f) { if (f.key === '地点') oldCity = f.value; });
         var fields = this.data.fields.map(function (f) {
             if (f.key === '地点') { f.value = city; f.conf = 1; f.source = '用户选择'; }
             return f;
         });
         this.setData({ fields: fields, cityIndex: idx });
+        this.syncMapToCity(city, '用户选择', city === oldCity);
     },
 
     /** 生成候选方案 */

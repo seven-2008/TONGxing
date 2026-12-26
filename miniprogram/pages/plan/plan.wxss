@@ -24,6 +24,42 @@
     color: #0e7c66;
 }
 
+/* 地点块：真实定位状态条 + 微信原生地图 */
+.loc-map-wrap {
+    margin: 12rpx 0 4rpx;
+    padding: 18rpx;
+    border-radius: 16rpx;
+    background: #f6f9f8;
+    border: 2rpx solid #e3eeea;
+}
+.loc-map-bar { display: flex; align-items: center; }
+.loc-dot {
+    width: 14rpx; height: 14rpx; margin-right: 10rpx;
+    border-radius: 50%; background: #b7c0c6;
+}
+.loc-dot-live { background: #0e7c66; }
+.loc-addr {
+    flex: 1; font-size: 23rpx; color: #1f2329;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.loc-badge {
+    padding: 4rpx 12rpx; border-radius: 20rpx;
+    background: #f0f2f5; color: #8a9099; font-size: 20rpx;
+}
+.loc-badge-live { background: #e8f8ef; color: #0e7c66; }
+.loc-map {
+    width: 100%; height: 260rpx; margin-top: 14rpx;
+    border-radius: 12rpx; overflow: hidden;
+}
+.loc-actions { display: flex; align-items: center; margin-top: 12rpx; }
+.loc-msg { flex: 1; font-size: 21rpx; color: #b7791f; line-height: 1.4; }
+.loc-btn {
+    padding: 10rpx 20rpx; margin-left: 12rpx;
+    border-radius: 10rpx; background: #0e7c66; color: #fff; font-size: 22rpx;
+}
+.loc-btn-gray { background: #b7c0c6; }
+.loc-btn-warn { background: #b7791f; }
+
 .cand { padding: 28rpx; }
 .cand-head { display: flex; align-items: center; }
 .cand-rank {

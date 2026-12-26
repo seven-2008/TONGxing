@@ -61,6 +61,28 @@
             <text class="conf" wx:if="{{item.conf < 1}}">{{item.conf}}</text>
             <text class="conf" wx:else>已修正</text>
         </view>
+
+        <!-- 地点块：真实定位 + 微信原生真实地图（紧邻地点行，其他字段不受影响） -->
+        <block wx:if="{{fields.length && fields[0].key === '地点'}}">
+            <view class="loc-map-wrap">
+                <view class="loc-map-bar">
+                    <text class="loc-dot {{locLive ? 'loc-dot-live' : ''}}"></text>
+                    <text class="loc-addr">{{locLabel || (locating ? '正在获取当前位置…' : '尚未获取实时定位')}}</text>
+                    <text class="loc-badge {{locLive ? 'loc-badge-live' : ''}}">{{locBadge}}</text>
+                </view>
+                <map class="loc-map"
+                     latitude="{{mapLat}}" longitude="{{mapLon}}" scale="{{mapScale}}"
+                     markers="{{mapMarkers}}" show-location="{{locLive}}"
+                     enable-zoom enable-scroll></map>
+                <view class="loc-actions">
+                    <text class="loc-msg" wx:if="{{locMsg}}">{{locMsg}}</text>
+                    <view class="loc-btn" bindtap="relocate" wx:if="{{!locating}}">重新定位</view>
+                    <view class="loc-btn loc-btn-gray" wx:else>定位中…</view>
+                    <view class="loc-btn loc-btn-warn" bindtap="openLocSetting" wx:if="{{locDenied}}">去设置</view>
+                </view>
+                <text class="src">地图为微信原生真实底图；地点来源：{{locSource}}。{{locLatLon}}</text>
+            </view>
+        </block>
         <picker mode="selector" range="{{cityList}}" value="{{cityIndex}}" bindchange="pickCity">
             <view class="city-pick">选择内置城市（用于画像与报价）：{{cityIndex >= 0 ? cityList[cityIndex] : '未选择'}}</view>
         </picker>
