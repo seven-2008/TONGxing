@@ -123,9 +123,41 @@
 .day-lbl { display: block; font-size: 22rpx; color: #0e7c66; font-weight: 600; }
 .day-items { margin-top: 6rpx; }
 .day-item { display: flex; margin-top: 6rpx; }
-.di-time { width: 90rpx; font-size: 22rpx; color: #8a9099; }
-.di-title { flex: 1; font-size: 24rpx; color: #1f2329; }
+.di-time { flex: none; width: 90rpx; font-size: 22rpx; color: #8a9099; }
+.di-body { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.di-title { font-size: 24rpx; color: #1f2329; }
+.di-poi { margin-top: 4rpx; font-size: 20rpx; color: #0e7c66; line-height: 1.4; }
 .di-affected { color: #c0392b; }
+
+/* 偏好落地 · 目的地具体店面 */
+.poi-sec {
+    padding: 18rpx;
+    border-radius: 14rpx;
+    background: #f4faf7;
+    border: 2rpx solid #d9eee5;
+}
+.poi-sec-head { display: flex; align-items: center; justify-content: space-between; }
+.poi-live {
+    padding: 4rpx 14rpx; border-radius: 18rpx;
+    background: #e8ecef; color: #8a9099; font-size: 19rpx;
+}
+.poi-live-on { background: #0e7c66; color: #ffffff; }
+.poi-note { display: block; margin: 10rpx 0; font-size: 21rpx; color: #b7791f; }
+.poi-card {
+    margin-top: 14rpx; padding: 14rpx 16rpx;
+    border-radius: 12rpx; background: #ffffff;
+    border: 2rpx solid #e8f0ec;
+}
+.poi-top { display: flex; align-items: center; justify-content: space-between; }
+.poi-name { flex: 1; font-size: 26rpx; font-weight: 600; color: #1f2329; }
+.poi-exact {
+    flex: none; margin-left: 12rpx; padding: 4rpx 12rpx;
+    border-radius: 16rpx; background: #f0f2f5; color: #8a9099; font-size: 19rpx;
+}
+.poi-exact.exact { background: #e8f8ef; color: #0e7c66; }
+.poi-addr { display: block; margin-top: 8rpx; font-size: 22rpx; color: #4a6b62; line-height: 1.45; }
+.poi-meta { display: block; margin-top: 6rpx; font-size: 21rpx; color: #0e7c66; }
+.poi-sign { display: block; margin-top: 4rpx; font-size: 20rpx; color: #8a9099; }
 
 .score-toggle {
     margin-top: 22rpx; padding: 16rpx; border-radius: 12rpx;

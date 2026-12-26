@@ -15,6 +15,7 @@ var cityProfiles = require('../../utils/city-profiles');
 var engine = require('../../utils/plan-engine');
 var tripApi = require('../../utils/trip-api');
 var weatherApi = require('../../utils/weather-api');
+var poiApi = require('../../utils/poi-api');
 
 Page({
     data: {
@@ -47,7 +48,14 @@ Page({
         mapLat: 30.27,       // 地图中心纬度（默认常驻城市，定位后更新为真实坐标）
         mapLon: 120.15,      // 地图中心经度
         mapScale: 13,
-        mapMarkers: [],      // 地图标记点 [{id, latitude, longitude, name}]
+        mapMarkers: [],      // 地图标记点：当前位置 + 偏好命中门店
+
+        // 偏好落地 · 目的地具体门店
+        poiList: [],         // 命中门店明细 [{name, address, avgPrice, signature, distanceKm, source, lat, lon}]
+        poiSource: '',       // 门店数据来源（实时 POI / 内置门店库）
+        poiLive: false,      // 是否实时 POI
+        poiFallbackText: '', // 无精确命中时的同类建议
+        poiKeyword: '',      // 当前偏好原文
 
         // 时间折叠选择器（只影响「时间」输入行，其余字段保持原样）
         timeOpen: false,          // 折叠面板是否展开
@@ -68,7 +76,7 @@ Page({
         this.setData({ cloudTrip: st.cloudTrip || null });
         // 地图初值取常驻城市坐标，避免定位前地图空白；随后自动请求真实定位
         var d = cityProfiles.coords((st.settings && st.settings.defaultCity) || '') || { city: '杭州', lat: 30.27, lon: 120.15 };
-        this.setData({ mapLat: d.lat, mapLon: d.lon, mapMarkers: this.makeMarker(d.lat, d.lon, d.city) });
+        this.setData({ mapLat: d.lat, mapLon: d.lon, mapMarkers: this.makeMarkers(d.lat, d.lon, d.city) });
         this.autoLocate();
     },
 
@@ -80,9 +88,39 @@ Page({
 
     /* ==================== 真实地点与地图（仅地点块） ==================== */
 
-    /** 构造地图标记数组（微信 <map> 需要数组，默认图标无需额外资源） */
-    makeMarker: function (lat, lon, name) {
-        return [{ id: 0, latitude: lat, longitude: lon, name: name || '当前位置', zIndex: 10 }];
+    /**
+     * 构造地图标记数组：0 号为当前位置/城市中心，1..n 为偏好命中的具体门店。
+     * 微信 <map> 默认图标无需额外资源；callout 让用户在地图上直接看到店名。
+     */
+    makeMarkers: function (lat, lon, name, pois) {
+        var markers = [{ id: 0, latitude: lat, longitude: lon, name: name || '当前位置', zIndex: 10 }];
+        (pois || this.data.poiList || []).forEach(function (p, idx) {
+            if (!p.lat || !p.lon) return;
+            markers.push({
+                id: idx + 1,
+                latitude: p.lat,
+                longitude: p.lon,
+                name: p.name,
+                zIndex: 5,
+                callout: {
+                    content: p.name,
+                    display: 'BYCLICK',
+                    padding: 8,
+                    borderRadius: 8,
+                    bgColor: '#ffffff',
+                    color: '#1f2329',
+                    fontSize: 11,
+                },
+            });
+        });
+        return markers;
+    },
+
+    /** 定位或门店列表变更后刷新地图标记 */
+    refreshMarkers: function () {
+        this.setData({
+            mapMarkers: this.makeMarkers(this.data.mapLat, this.data.mapLon, this.data.locLabel || '目的地'),
+        });
     },
 
     /**
@@ -158,7 +196,7 @@ Page({
             mapLat: loc.lat,
             mapLon: loc.lon,
             mapScale: 14,
-            mapMarkers: this.makeMarker(loc.lat, loc.lon, label),
+            mapMarkers: this.makeMarkers(loc.lat, loc.lon, label),
             locMsg: live ? '' : '反向编码接口不可用，已按最近内置城市匹配',
         });
         this.syncCityIndex(fields);
@@ -176,12 +214,30 @@ Page({
             mapLat: c.lat,
             mapLon: c.lon,
             mapScale: 12,
-            mapMarkers: this.makeMarker(c.lat, c.lon, c.city),
+            mapMarkers: this.makeMarkers(c.lat, c.lon, c.city),
             locBadge: source === '用户选择' ? '内置坐标' : '手动地点',
             locLabel: c.city + '（内置城市坐标）',
             locSource: source || '手动填写',
             locLatLon: c.lat.toFixed(4) + ', ' + c.lon.toFixed(4),
             locMsg: '',
+        });
+    },
+
+    /** 点击地图上的门店标记，弹出该店地址与招牌信息 */
+    onMapMarkerTap: function (e) {
+        var id = e && e.detail && e.detail.markerId;
+        var list = this.data.poiList || [];
+        if (!id || id < 1 || id > list.length) return;
+        var p = list[id - 1];
+        var lines = [p.address];
+        if (p.avgPrice !== null && p.avgPrice !== undefined) lines.push('人均参考 ¥' + p.avgPrice);
+        if (p.signature) lines.push('招牌：' + p.signature);
+        if (p.distanceKm) lines.push('距' + (this.data.locLive ? '当前位置' : '城市中心') + '约 ' + p.distanceKm + ' km');
+        wx.showModal({
+            title: p.name,
+            content: lines.join('\n'),
+            showCancel: false,
+            confirmText: '知道了',
         });
     },
 
@@ -530,7 +586,7 @@ Page({
         this.syncMapToCity(city, '用户选择', city === oldCity);
     },
 
-    /** 生成候选方案 */
+    /** 生成候选方案（偏好 → 目的地具体门店 → 写入每日时间轴与地图标记） */
     generate: function () {
         if (this.data.generating) return;
         var self = this;
@@ -548,10 +604,32 @@ Page({
                 ctx.weatherLevel = profile.outdoorSuitability.level;
                 ctx.weatherText = profile.outdoorSuitability.text;
                 ctx.roadRisks = st.scenarios || [];
+                // 真实定位点在目的地内才作为距离基准；否则按城市中心算
+                var origin = (self.data.locLive && self.data.mapLat && self.data.mapLon)
+                    ? { lat: self.data.mapLat, lon: self.data.mapLon } : null;
+                ctx.origin = origin;
+            } catch (err) {
+                self.setData({ generating: false, confirmMsg: '生成失败：' + ((err && err.message) || '请重试') });
+                return;
+            }
+
+            // 先按偏好检索目的地具体门店（实时 POI 可选，失败回退内置门店库），再生成方案
+            poiApi.search(ctx.destination, ctx.preferenceText, origin).then(function (poiResult) {
+                ctx.poiResult = poiResult;
                 var result = engine.generateCandidates(ctx);
+                var list = (poiResult && poiResult.list) || [];
                 // 保存抽取字段与候选到本地
                 store.save({ extracted: self.data.fields, candidates: result.candidates });
-                self.setData({ result: result, generating: false });
+                self.setData({
+                    result: result,
+                    generating: false,
+                    poiList: list,
+                    poiSource: poiResult.source || '',
+                    poiLive: !!poiResult.live,
+                    poiFallbackText: poiResult.fallbackText || '',
+                    poiKeyword: ctx.preferenceText || '',
+                    mapMarkers: self.makeMarkers(self.data.mapLat, self.data.mapLon, self.data.locLabel || ctx.destination, list),
+                });
 
                 // 已加入协同行程：生成后自动把候选同步给所有成员
                 var ct = self.data.cloudTrip;
@@ -563,9 +641,9 @@ Page({
                         self.setData({ cloudMsg: '候选同步失败：' + e.message });
                     });
                 }
-            } catch (err) {
+            }).catch(function (err) {
                 self.setData({ generating: false, confirmMsg: '生成失败：' + ((err && err.message) || '请重试') });
-            }
+            });
         }, 60);
     },
 

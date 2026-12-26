@@ -17,6 +17,7 @@
 
 var cityProfiles = require('./city-profiles');
 var extract = require('./extract');
+var poiDb = require('./poi-db');
 
 // 7 个评价维度：key / 名称 / 默认权重 / 方向(正/负)
 var DIMENSIONS = [
@@ -207,6 +208,9 @@ function generateCandidates(ctx) {
         fx: c.fx, timeWindows: c.timeWindows, roadRisks: c.roadRisks,
     });
     var weights = dynamicWeights(c.weights, c.preferences);
+    // 偏好落地：优先用前端异步检索（可实时 POI）的结果；未传时本地内置库兜底
+    var poiResult = c.poiResult || poiDb.searchPois(c.destination, c.preferenceText, c.origin);
+    var pois = (poiResult && poiResult.list) || [];
     var candidates = [];
 
     templates.slice(0, 3).forEach(function (tpl, idx) {
@@ -231,7 +235,11 @@ function generateCandidates(ctx) {
             estimate: estimate,
             tags: tpl.tags || [],
             spots: tpl.spots || [],
-            days: buildDays(tpl.spots, c.dates, c.weatherLevel, c.startTime, c.endTime),
+            days: buildDays(tpl.spots, c.dates, c.weatherLevel, c.startTime, c.endTime, pois),
+            preferencePois: pois,                 // 具体门店/场所明细，供方案页直接反馈
+            poiSource: poiResult.source || '',
+            poiLive: !!poiResult.live,
+            poiFallbackText: poiResult.fallbackText || '',
             pros: idx === 0 ? ['覆盖主要地标', '动线成熟'] : idx === 1 ? '人文线索强' : '节奏轻松',
             cons: idx === 0 ? '人流较多' : idx === 1 ? '需提前预约' : '打卡点较少',
             backup: tpl.spots.length > 2 ? '雨天改为室内展馆 + 室内茶席' : '',
@@ -242,7 +250,8 @@ function generateCandidates(ctx) {
             source: 'AI 助手生成',
             snapshot: {
                 destination: c.destination, dates: c.dates, budget: c.budget,
-                count: c.count, preferences: c.preferences,
+                count: c.count, preferences: c.preferences, preferenceText: c.preferenceText,
+                poiSource: poiResult.source || '',
             },
             minPrice: quotes.length ? Math.min.apply(null, quotes.map(function (q) { return q.cny; })) : null,
         };
@@ -265,7 +274,9 @@ function generateCandidates(ctx) {
         candidates: candidates.slice(0, 3),
         weights: weights,
         generatedAt: new Date().toISOString(),
-        dataBoundary: '报价为内置参考价（非实时成交价）；天气来自城市画像缓存，界面需标注来源；本地规则生成，可逐项修正。',
+        dataBoundary: '报价为内置参考价（非实时成交价）；天气来自城市画像缓存，界面需标注来源；' +
+            (pois.length ? '偏好门店按「' + (poiResult.source || '内置门店库') + '」给出，营业状态以门店为准；' : '') +
+            '本地规则生成，可逐项修正。',
     };
 }
 
@@ -285,13 +296,22 @@ function fromMinutes(total) {
     return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 }
 
-/** 根据用户指定的起止时段生成 4 个活动时间点；未指定时保持默认节奏 */
-function buildSlots(startTime, endTime) {
+/** 根据起止时段生成活动时间点；有偏好门店时插一个午间时段，共 5 个点 */
+function buildSlots(startTime, endTime, withPoi) {
     var a = toMinutes(startTime);
     var b = toMinutes(endTime);
-    if (a < 0 || b < 0 || b - a < 120) return ['09:30', '13:30', '16:00', '19:00'];
+    if (a < 0 || b < 0 || b - a < 120) {
+        return withPoi ? ['09:30', '11:45', '14:30', '17:00', '19:30']
+            : ['09:30', '13:30', '16:00', '19:00'];
+    }
     var span = b - a;
-    return [
+    return withPoi ? [
+        fromMinutes(a),
+        fromMinutes(a + span * 0.20),
+        fromMinutes(a + span * 0.45),
+        fromMinutes(a + span * 0.68),
+        fromMinutes(a + span * 0.88),
+    ] : [
         fromMinutes(a),
         fromMinutes(a + span * 0.28),
         fromMinutes(a + span * 0.55),
@@ -308,10 +328,11 @@ function periodOf(time) {
 
 /**
  * 把活动点铺到按天时间轴（上午/下午/晚上 + 缓冲）。
- * 日期区间自动展开为逐日；若用户填写了具体时段，则按该时段分配每天的活动时间。
+ * 日期区间自动展开为逐日；有偏好门店时，每天午间插入一个具体门店条目（含地址/人均/距离）。
  */
-function buildDays(spots, dates, weatherLevel, startTime, endTime) {
-    var slots = buildSlots(startTime, endTime);
+function buildDays(spots, dates, weatherLevel, startTime, endTime, pois) {
+    var hasPoi = !!(pois && pois.length);
+    var slots = buildSlots(startTime, endTime, hasPoi);
     var range = extract.parseDateRange(dates);
     // 逐日展开的日期串直接用完整日期列表；起止区间则展开为连续每一天
     var parts = (range && Array.isArray(range.list) && range.list.length > 2 &&
@@ -322,16 +343,32 @@ function buildDays(spots, dates, weatherLevel, startTime, endTime) {
     var dayCount = parts.length || 1;
     var days = [];
     for (var d = 0; d < dayCount; d += 1) {
-        var items = [];
-        for (var i = 0; i < spots.length; i += 1) {
-            var t = slots[i % slots.length];
-            items.push({
-                time: t,
-                title: spots[i],
-                period: periodOf(t),
-                affected: weatherLevel === 'low' && i >= 2,
-                buffer: '预留 30 分钟转场',
+        // 把具体门店插在首个景点之后（午间），其余景点顺延
+        var sequence = [];
+        if (hasPoi) {
+            sequence.push({ title: spots[0] || '城市漫游' });
+            var poi = pois[d % pois.length];
+            sequence.push({
+                title: poi.name,
+                poi: poi,
+                isPoi: true,
             });
+            for (var k = 1; k < spots.length; k += 1) sequence.push({ title: spots[k] });
+        } else {
+            for (var j = 0; j < spots.length; j += 1) sequence.push({ title: spots[j] });
+        }
+        var items = [];
+        for (var i = 0; i < sequence.length; i += 1) {
+            var t = slots[i % slots.length];
+            var item = {
+                time: t,
+                title: sequence[i].title,
+                period: periodOf(t),
+                affected: weatherLevel === 'low' && !sequence[i].isPoi && i >= 2,
+                buffer: '预留 30 分钟转场',
+            };
+            if (sequence[i].poi) item.poi = sequence[i].poi;
+            items.push(item);
         }
         days.push({ date: parts[d] || ('Day ' + (d + 1)), label: 'Day ' + (d + 1), items: items });
     }

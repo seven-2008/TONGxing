@@ -219,7 +219,10 @@ function toConstraints(fields) {
             obj.count = c ? Number(c[0]) : 0;
         }
         if (f.key === '交通') obj.transport = v;
-        if (f.key === '偏好') obj.preferences = v.split(/\s*[·,，]\s*/).filter(Boolean);
+        if (f.key === '偏好') {
+            obj.preferenceText = v;                         // 保留原始偏好措辞，供具体门店检索
+            obj.preferences = v.split(/\s*[·,，]\s*/).filter(Boolean);
+        }
         if (f.key === '约束') obj.constraints = v.split(/\s*[·,，]\s*/).filter(Boolean);
     });
     return obj;

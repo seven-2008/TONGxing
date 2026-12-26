@@ -14,6 +14,12 @@
 
 ---
 
+## [2026-12-26] 偏好落地到目的地具体门店（杭帮菜 → 具体店名与地址）— 前端 + 数据
+- 改动：新增 `utils/poi-db.js`（内置真实门店/场所库：杭州/成都/厦门/苏州/南京/北京/上海，含店名、地址、gcj02 坐标、人均参考、招牌与偏好关键词，按距离排序）与 `utils/poi-api.js`（可选腾讯位置服务实时 POI 检索，8 秒超时，失败静默回退内置库）。`extract.js` 的 `toConstraints` 保留 `preferenceText`；`plan-engine.js` 生成候选时注入 `preferencePois/poiSource/poiLive`，并在每日时间轴午间插入一个具体门店条目（含地址/招牌/距离）；`plan.js` 用真实定位坐标调用 `poiApi.search`，把命中门店作为地图标记并支持点标记弹窗查看门店详情；`plan.wxml/wxss` 新增「偏好落地 · 目的地具体店面」卡片与每日条目下的门店地址/招牌。
+- 原因：用户指出「偏好」填「杭帮菜」只停留在抽象标签，未落到目的地附近具体店面，要求生成方案时给用户真实反馈。
+- 影响：仅扩展方案页偏好落地链路与地图标记；未填写偏好时不注入门店、保持原时间轴；原有真实定位与地图、时间折叠选择器、好友群聊、协同投票与共同编辑均不变。默认零配置离线可用，门店人均/地址为参考值，界面如实标注来源与「营业状态以门店为准」。
+- 验证：全部 JS `node --check`、WXML 规则校验通过；端到端 mock 验证「杭帮菜 + 杭州」精确命中楼外楼（孤山路店，0.5 km，人均 ¥120）、知味观、新白鹿、杭州酒家，并写入 Day1 11:10 时间轴；「沙茶面 + 厦门」精确命中月华沙茶面并附同类推荐；空偏好不注入门店。
+
 ## [2026-12-26] 新增好友群聊（文字/图片/语音）与方案页时间折叠选择器 — 前端 + 后端 + 数据库
 - 改动：
   - 后端（新增 `cloudfunctions/chat/index.js` + `package.json`）：单云函数 action 分发，含 `dashboard/create/invite/messages/send/leave/dismiss`；新增集合 `tx_groups`、`tx_group_msgs`；身份取 `OPENID`，建群/邀请仅限我的好友（`tx_friendships` 校验），消息 seq 由 `db.runTransaction` 原子自增，图片/语音二进制走 `wx.cloud.uploadFile`、库内只存 `cloud://` fileID。
