@@ -57,7 +57,11 @@
     <view class="card">
         <view class="field-row" wx:for="{{fields}}" wx:key="key">
             <text class="field-k">{{item.key}}</text>
-            <block wx:if="{{item.key === '时间'}}">
+            <block wx:if="{{item.key === '地点'}}">
+                <text class="field-v field-time-summary">{{locationSummary}}</text>
+                <view class="time-toggle" bindtap="toggleLocationPanel">{{locationOpen ? '收起 ▲' : '展开设置 ▼'}}</view>
+            </block>
+            <block wx:elif="{{item.key === '时间'}}">
                 <text class="field-v field-time-summary">{{timeSummary}}</text>
                 <view class="time-toggle" bindtap="toggleTimePanel">{{timeOpen ? '收起 ▲' : '展开设置 ▼'}}</view>
             </block>
@@ -68,6 +72,31 @@
             <input class="field-v" wx:else value="{{item.value}}" data-key="{{item.key}}" bindinput="onFieldInput" placeholder="请填写" />
             <text class="conf" wx:if="{{item.conf < 1}}">{{item.conf}}</text>
             <text class="conf" wx:else>已修正</text>
+        </view>
+
+        <!-- 地点折叠面板：全国省市两级选择（34 个省级行政区） -->
+        <view class="time-panel" wx:if="{{locationOpen}}">
+            <text class="tp-h">选择出行地点（全国省市）</text>
+            <view class="tp-row">
+                <text class="tp-k">省份</text>
+                <picker mode="selector" range="{{provinceList}}" value="{{provinceIndex}}" bindchange="onProvinceChange">
+                    <view class="tp-picker">{{locationDraftProvince || '请选择省份'}} ▾</view>
+                </picker>
+            </view>
+            <view class="tp-row">
+                <text class="tp-k">城市</text>
+                <picker mode="selector" range="{{regionCities}}" range-key="name" value="{{regionCityIndex}}" bindchange="onRegionCityChange">
+                    <view class="tp-picker">{{locationDraftCity || '请选择城市'}} ▾</view>
+                </picker>
+            </view>
+            <view class="tp-preview">已选：{{locationDraftProvince ? (locationDraftProvince + (locationDraftCity ? ' · ' + locationDraftCity : '')) : '请选择省份与城市'}}</view>
+            <text class="tp-err" wx:if="{{locationErr}}">{{locationErr}}</text>
+            <view class="btn-row">
+                <view class="btn-ghost" bindtap="useCurrentLocation">使用当前定位</view>
+                <view class="btn-ghost" bindtap="clearLocation">清空</view>
+                <view class="btn-primary" bindtap="applyLocation">应用地点</view>
+            </view>
+            <text class="src">覆盖全国 34 个省级行政区；坐标为内置参考表（城市中心 / 省级中心），用于地图中心与天气查询，不作精确导航。</text>
         </view>
 
         <!-- 时间折叠选择器：展开后选年-月-日至年-月-日，具体时间选填 -->
@@ -175,9 +204,6 @@
                 <text class="src">地图为微信原生真实底图；地点来源：{{locSource}}。{{locLatLon}}</text>
             </view>
         </block>
-        <picker mode="selector" range="{{cityList}}" value="{{cityIndex}}" bindchange="pickCity">
-            <view class="city-pick">选择内置城市（用于画像与报价）：{{cityIndex >= 0 ? cityList[cityIndex] : '未选择'}}</view>
-        </picker>
         <view class="btn-row">
             <view class="btn-ghost" bindtap="resetFields">恢复原始抽取</view>
             <view class="btn-primary" bindtap="generate">生成候选方案</view>

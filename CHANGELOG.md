@@ -14,6 +14,12 @@
 
 ---
 
+## [2026-12-26] 地点改为折叠式全国省市选择 — 前端 + 数据
+- 改动：新增 `utils/china-regions.js`（34 个省级行政区含港澳台、386 个地级行政区与主要城市的省→市两级数据，含城市/省级中心参考坐标、`locate/citiesOf/provinceNames/shortName` 反查工具）；`utils/city-profiles.js` 的 `normalizeCity` 兼容「杭州市」等带后缀写法，`coords` 在内置 8 城未命中时回退全国省市表；`pages/plan/plan.js` 新增 `locationOpen/locationSummary/provinceList/provinceIndex/regionCities/regionCityIndex/locationDraftProvince/locationDraftCity/locationErr` 与 `syncLocationFromFields/toggleLocationPanel/onProvinceChange/onRegionCityChange/applyLocation/useCurrentLocation/clearLocation`，选定城市后写回「地点」字段、联动地图中心与徽章「省市选择」、后台拉取该城市实时天气写入缓存；`plan.wxml` 将「地点」行改为摘要 + 「展开设置 ▼」，新增省市折叠面板，移除原独立「选择内置城市」下拉；`plan.wxss` 复用时间面板样式。
+- 原因：用户要求地点行也做成可选的折叠交互，覆盖全国省市。
+- 影响：仅地点输入交互与地图中心定位；实时定位、差异化偏好门店、时间/交通折叠面板、车票识别、群聊与协同编辑逻辑不变。
+- 验证：全国表校验 34 省、386 城市、坐标范围全部通过；页面实例 mock 跑通「展开 → 选浙江省默认杭州 → 应用（摘要浙江省 · 杭州、地图 30.27/120.15、徽章省市选择）→ 选台湾省花莲（16 市、地图 23.99/121.60）→ 生成 3 个候选无异常 → 清空」。
+
 ## [2026-12-26] 交通输入改为折叠面板（仿照时间行，合并车票块）— 前端
 - 改动：`pages/plan/plan.wxml` 将「交通」行改为「摘要 + 展开设置 ▼」，删除原先独立常驻的「交通票据」块，把交通文字输入、车票图片上传、识别明细、手动校对/补录与「清空 / 应用交通」按钮统一收进同一个折叠面板（与时间面板同级）；`pages/plan/plan.js` 新增 `transportOpen/transportDraft/transportSummary` 与 `syncTransportFromFields/toggleTransportPanel/onTransportInput/applyTransport/clearTransport`，在 `loadFields`、`applyTicketResults`、`resetFields`、`onFieldInput` 中同步摘要，手工改写不含原车次时清理旧票据；`pages/plan/plan.wxss` 新增 `.tp-input` 并将 `.ticket-block` 调整为面板内白底子卡。
 - 原因：用户反馈「交通」与「交通票据」分开同时出现显得割裂，要求仿照「时间」做成可折叠形式。

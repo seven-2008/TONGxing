@@ -13,6 +13,8 @@
  * 依赖：无（纯数据与规则）。
  */
 
+var chinaRegions = require('./china-regions');
+
 // 内置城市坐标（用于天气查询与地理匹配）
 var CITIES = {
     '杭州': { lat: 30.27, lon: 120.15, aliases: ['hangzhou', '杭州'] },
@@ -48,7 +50,7 @@ var QUOTES = [
 // 汇率快照（示例，标注为快照，非实时；调用方可注入最新汇率覆盖）
 var FX_SNAPSHOT = { 'CNY': 1, 'USD': 7.15, 'EUR': 7.78, 'JPY': 0.048 };
 
-/** 城市名归一：命中内置城市返回标准名，否则返回原字符串 */
+/** 城市名归一：命中内置城市返回标准名，否则返回原字符串（兼容「杭州市」等带后缀写法） */
 function normalizeCity(name) {
     var key = String(name || '').trim();
     if (CITIES[key]) return key;
@@ -57,6 +59,11 @@ function normalizeCity(name) {
     Object.keys(CITIES).forEach(function (c) {
         if (CITIES[c].aliases.some(function (a) { return a.toLowerCase() === lower; })) found = c;
     });
+    // 「杭州市」「苏州市」等带行政区后缀写法：去后缀后再匹配内置城市
+    if (!found) {
+        var short = chinaRegions.shortName(key);
+        if (CITIES[short]) found = short;
+    }
     return found || key;
 }
 
@@ -65,11 +72,25 @@ function listCities() {
     return Object.keys(CITIES);
 }
 
-/** 取某城市的坐标；未知城市返回 null */
+/**
+ * 取某城市的坐标；内置城市优先，其次回退全国省市表（省级/城市中心参考坐标），未知返回 null。
+ * 返回 { city, lat, lon, province?, coordSource? }。
+ */
 function coords(city) {
     var c = normalizeCity(city);
     var row = CITIES[c];
-    return row ? { city: c, lat: row.lat, lon: row.lon } : null;
+    if (row) return { city: c, lat: row.lat, lon: row.lon };
+    var hit = chinaRegions.locate(city);
+    if (hit) {
+        return {
+            city: hit.city.name,
+            lat: hit.lat,
+            lon: hit.lon,
+            province: hit.province.name,
+            coordSource: hit.coordSource,
+        };
+    }
+    return null;
 }
 
 /**
