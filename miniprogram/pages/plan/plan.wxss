@@ -265,3 +265,11 @@
 .di-ticket .di-time { color: #0e7c66; font-weight: 600; }
 .di-ticket .di-title { color: #0e7c66; font-weight: 600; }
 .di-ticket-note { display: block; margin-top: 4rpx; font-size: 19rpx; color: #4a6b62; }
+
+/* 地点面板内联输入（具体地点：区县 / 景区 / 商圈） */
+.tp-inline-input {
+    flex: 1; margin-left: 20rpx;
+    padding: 12rpx 16rpx; box-sizing: border-box;
+    border-radius: 12rpx; background: #ffffff; border: 2rpx solid #d9e8e2;
+    font-size: 24rpx; color: #1f2329; text-align: right;
+}

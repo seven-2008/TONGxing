@@ -53,9 +53,12 @@ Page({
         provinceList: [],          // 省级行政区名称（34 个）
         provinceIndex: -1,         // 当前选中的省下标
         regionCities: [],          // 当前省下的城市（对象数组 {name, lat, lon}）
+        regionCityNames: [],       // 当前省下的城市名（纯字符串数组，供 picker 直接渲染，避免对象数组兼容问题）
         regionCityIndex: -1,       // 当前选中的城市下标
         locationDraftProvince: '', // 面板草稿：省全称
         locationDraftCity: '',     // 面板草稿：市名
+        locationDraftDetail: '',   // 面板草稿：详细地点（选填，区县/景区/商圈/街道）
+        locationDetail: '',        // 已应用的详细地点
         locationErr: '',           // 行内校验提示
         locMsg: '',          // 行内提示（不弹窗）
         mapLat: 30.27,       // 地图中心纬度（默认常驻城市，定位后更新为真实坐标）
@@ -242,7 +245,7 @@ Page({
      * 内置 8 城用内置坐标；其余全国城市回退全国省市表的城市中心 / 省级中心参考坐标。
      * 若输入与实时定位城市一致，保留真实定位点与「实时」徽章。
      */
-    syncMapToCity: function (city, source, keepLive) {
+    syncMapToCity: function (city, source, keepLive, detail) {
         if (keepLive) return;
         var c = cityProfiles.coords(city);
         if (!c) return;
@@ -252,12 +255,13 @@ Page({
             if (hit) prov = hit.province.name;
         }
         var isPick = source === '省市选择' || source === '用户选择';
-        var label = prov ? (prov + ' · ' + c.city) : (c.city + '（内置城市坐标）');
+        var tail = detail ? (' · ' + detail) : '';
+        var label = prov ? (prov + ' · ' + c.city + tail) : (c.city + tail + '（内置城市坐标）');
         this.setData({
             mapLat: c.lat,
             mapLon: c.lon,
             mapScale: 12,
-            mapMarkers: this.makeMarkers(c.lat, c.lon, c.city),
+            mapMarkers: this.makeMarkers(c.lat, c.lon, detail ? (c.city + ' · ' + detail) : c.city),
             locLive: false,
             locDenied: false,
             locCity: c.city,
@@ -307,31 +311,56 @@ Page({
         var lf = null;
         list.forEach(function (f) { if (f.key === '地点') lf = f; });
         var value = (lf && lf.value) ? String(lf.value).trim() : '';
+        var detail = (lf && lf.detail) ? String(lf.detail).trim() : '';
         var pList = (this.data.provinceList && this.data.provinceList.length)
             ? this.data.provinceList : chinaRegions.provinceNames();
         var hit = value ? chinaRegions.locate(value) : null;
         var provinceName = hit ? hit.province.name : '';
         var cities = provinceName ? chinaRegions.citiesOf(provinceName) : [];
-        var summary = value
+        var base = value
             ? ((lf && lf.province) ? (lf.province + ' · ' + value)
                 : (hit ? (hit.province.name + ' · ' + value) : value))
             : '未设置，点「展开设置」选择省市';
+        var summary = (value && detail) ? (base + ' · ' + detail) : base;
         this.setData({
             provinceList: pList,
             provinceIndex: hit ? hit.provinceIndex : -1,
             regionCities: cities,
+            regionCityNames: cities.map(function (c) { return c.name; }),
             regionCityIndex: hit ? hit.cityIndex : -1,
             locationDraftProvince: provinceName,
             locationDraftCity: hit ? hit.city.name : '',
+            locationDraftDetail: detail,
+            locationDetail: detail,
             locationSummary: summary,
             locationErr: '',
         });
     },
 
-    /** 展开/收起地点折叠面板；展开时同步当前地点 */
+    /** 展开/收起地点折叠面板；展开时同步当前地点，未设置则默认落在一个具体省市（不再显示空占位） */
     toggleLocationPanel: function () {
         var open = !this.data.locationOpen;
-        if (open) this.syncLocationFromFields();
+        if (open) {
+            this.syncLocationFromFields();
+            // 未设置地点时，默认落到当前定位城市（或常驻城市 / 杭州），保证面板直接显示具体地名
+            if (!this.data.locationDraftProvince) {
+                var st = store.getState();
+                var seed = this.data.locCity || (st.settings && st.settings.defaultCity) || '杭州';
+                var hit = chinaRegions.locate(seed) || chinaRegions.locate('杭州');
+                if (hit) {
+                    var cities = chinaRegions.citiesOf(hit.province.name);
+                    this.setData({
+                        provinceIndex: hit.provinceIndex,
+                        regionCities: cities,
+                        regionCityNames: cities.map(function (c) { return c.name; }),
+                        regionCityIndex: hit.cityIndex,
+                        locationDraftProvince: hit.province.name,
+                        locationDraftCity: hit.city.name,
+                        locationDraftDetail: '',
+                    });
+                }
+            }
+        }
         this.setData({ locationOpen: open, locationErr: '' });
     },
 
@@ -346,9 +375,11 @@ Page({
             provinceList: pList,
             provinceIndex: idx,
             regionCities: cities,
+            regionCityNames: cities.map(function (c) { return c.name; }),
             regionCityIndex: cities.length ? 0 : -1,
             locationDraftProvince: name,
             locationDraftCity: cities.length ? cities[0].name : '',
+            locationDraftDetail: '',   // 换省后清空详细地点，避免「杭州西湖」错配到别的城市
             locationErr: '',
         });
     },
@@ -360,8 +391,14 @@ Page({
         this.setData({
             regionCityIndex: idx,
             locationDraftCity: city ? city.name : '',
+            locationDraftDetail: '',   // 换城市后清空详细地点
             locationErr: '',
         });
+    },
+
+    /** 详细地点（选填）：区县 / 景区 / 商圈 / 街道，让地点落到具体地名 */
+    onLocationDetailInput: function (e) {
+        this.setData({ locationDraftDetail: (e && e.detail && e.detail.value) || '', locationErr: '' });
     },
 
     /** 应用省市选择：写回「地点」字段，地图中心跟随所选城市（省市选择不再标记为实时定位） */
@@ -372,12 +409,14 @@ Page({
         }
         var province = this.data.locationDraftProvince;
         var city = this.data.locationDraftCity;
+        var detail = String(this.data.locationDraftDetail || '').trim();
         var hit = chinaRegions.locate(city);
         var fields = (this.data.fields || []).map(function (f) {
             if (f.key !== '地点') return f;
             return {
                 key: f.key,
                 value: city,
+                detail: detail,          // 具体地名（区县/景区/商圈），摘要与地图标注使用
                 conf: 1,
                 source: '全国省市选择',
                 province: province,
@@ -388,7 +427,7 @@ Page({
         store.save({ extracted: fields });
         this.setData({ fields: fields, locationOpen: false, locationErr: '' });
         this.syncLocationFromFields(fields);
-        this.syncMapToCity(city, '省市选择', false);
+        this.syncMapToCity(city, '省市选择', false, detail);
         // 后台拉取所选城市实时天气写入缓存（失败静默），供生成方案时的天气维度使用
         if (hit && weatherApi && weatherApi.fetchWeather) {
             weatherApi.fetchWeather(hit.lat, hit.lon).then(function (w) {
@@ -399,7 +438,7 @@ Page({
                 store.save({ weatherCache: st.weatherCache });
             }).catch(function () { /* 天气失败不阻塞地点选择 */ });
         }
-        wx.showToast({ title: '地点已设为 ' + city, icon: 'success' });
+        wx.showToast({ title: '地点已设为 ' + city + (detail ? ' · ' + detail : ''), icon: 'success' });
     },
 
     /** 面板内使用当前实时定位 */
@@ -412,7 +451,7 @@ Page({
     clearLocation: function () {
         var fields = (this.data.fields || []).map(function (f) {
             if (f.key !== '地点') return f;
-            return { key: f.key, value: '', conf: 0.3, source: '未设置，请展开选择省市或使用当前定位', editable: true };
+            return { key: f.key, value: '', detail: '', conf: 0.3, source: '未设置，请展开选择省市或使用当前定位', editable: true };
         });
         store.save({ extracted: fields });
         this.setData({
@@ -422,8 +461,11 @@ Page({
             provinceIndex: -1,
             regionCityIndex: -1,
             regionCities: [],
+            regionCityNames: [],
             locationDraftProvince: '',
             locationDraftCity: '',
+            locationDraftDetail: '',
+            locationDetail: '',
             locationSummary: '未设置，点「展开设置」选择省市',
         });
     },

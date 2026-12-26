@@ -14,6 +14,12 @@
 
 ---
 
+## [2026-12-26] 修复地点面板不显示具体地名：城市下拉改纯字符串 + 默认落点 + 具体地点输入 — 前端
+- 改动：`pages/plan/plan.wxml` 城市 picker 的 `range` 由对象数组 `regionCities` + `range-key="name"` 改为纯字符串数组 `regionCityNames`；面板新增「具体地点（选填）」输入行与预览拼接；`pages/plan/plan.js` 新增 `regionCityNames/locationDraftDetail/locationDetail`，`onProvinceChange/onRegionCityChange` 同步城市名数组并清空详细地点，新增 `onLocationDetailInput`，`applyLocation` 把 `detail` 写入「地点」字段并传给 `syncMapToCity(city, source, keepLive, detail)`（地图标注与状态条显示「省 · 市 · 详细地点」），`toggleLocationPanel` 展开时若未设置地点则默认落到当前定位城市 / 常驻城市 / 杭州，不再显示「请选择省份/城市」空占位；`pages/plan/plan.wxss` 新增 `.tp-inline-input`。
+- 原因：用户反馈地点面板「没有具体的地名」——原实现城市 picker 用对象数组 + range-key，在部分基础库/开发者工具下候选项不显示地名；且未设置地点时展开只看到「请选择省份」「请选择城市」两个占位。
+- 影响：仅地点折叠面板与摘要/地图标注；地点字段 `value` 仍为市级城市名（供画像与天气匹配），新增 `detail` 为具体地点文本；引擎、时间/交通面板、车票识别与协同逻辑不变。
+- 验证：JS 语法与 WXML 规则校验通过；页面实例 mock 展开默认显示「浙江省 · 杭州」、城市名数组 11 项；选「台湾省」得 16 个城市名，选花莲 + 具体地点「太鲁阁」应用后摘要/地图标签为「台湾省 · 花莲 · 太鲁阁」，字段 `value=花莲 detail=太鲁阁`，地图 `23.99, 121.60`；生成候选 3 个正常；清空后摘要、城市名数组与详细地点均复位。
+
 ## [2026-12-26] 地点改为折叠式全国省市选择 — 前端 + 数据
 - 改动：新增 `utils/china-regions.js`（34 个省级行政区含港澳台、386 个地级行政区与主要城市的省→市两级数据，含城市/省级中心参考坐标、`locate/citiesOf/provinceNames/shortName` 反查工具）；`utils/city-profiles.js` 的 `normalizeCity` 兼容「杭州市」等带后缀写法，`coords` 在内置 8 城未命中时回退全国省市表；`pages/plan/plan.js` 新增 `locationOpen/locationSummary/provinceList/provinceIndex/regionCities/regionCityIndex/locationDraftProvince/locationDraftCity/locationErr` 与 `syncLocationFromFields/toggleLocationPanel/onProvinceChange/onRegionCityChange/applyLocation/useCurrentLocation/clearLocation`，选定城市后写回「地点」字段、联动地图中心与徽章「省市选择」、后台拉取该城市实时天气写入缓存；`plan.wxml` 将「地点」行改为摘要 + 「展开设置 ▼」，新增省市折叠面板，移除原独立「选择内置城市」下拉；`plan.wxss` 复用时间面板样式。
 - 原因：用户要求地点行也做成可选的折叠交互，覆盖全国省市。

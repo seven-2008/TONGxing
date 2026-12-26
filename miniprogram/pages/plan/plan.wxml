@@ -85,18 +85,22 @@
             </view>
             <view class="tp-row">
                 <text class="tp-k">城市</text>
-                <picker mode="selector" range="{{regionCities}}" range-key="name" value="{{regionCityIndex}}" bindchange="onRegionCityChange">
+                <picker mode="selector" range="{{regionCityNames}}" value="{{regionCityIndex}}" bindchange="onRegionCityChange">
                     <view class="tp-picker">{{locationDraftCity || '请选择城市'}} ▾</view>
                 </picker>
             </view>
-            <view class="tp-preview">已选：{{locationDraftProvince ? (locationDraftProvince + (locationDraftCity ? ' · ' + locationDraftCity : '')) : '请选择省份与城市'}}</view>
+            <view class="tp-row">
+                <text class="tp-k">具体地点</text>
+                <input class="tp-inline-input" value="{{locationDraftDetail}}" bindinput="onLocationDetailInput" placeholder="选填：区县 / 景区 / 商圈，如 西湖、鼓浪屿" maxlength="20" />
+            </view>
+            <view class="tp-preview">已选：{{locationDraftProvince ? (locationDraftProvince + (locationDraftCity ? ' · ' + locationDraftCity : '') + (locationDraftDetail ? ' · ' + locationDraftDetail : '')) : '请选择省份与城市'}}</view>
             <text class="tp-err" wx:if="{{locationErr}}">{{locationErr}}</text>
             <view class="btn-row">
                 <view class="btn-ghost" bindtap="useCurrentLocation">使用当前定位</view>
                 <view class="btn-ghost" bindtap="clearLocation">清空</view>
                 <view class="btn-primary" bindtap="applyLocation">应用地点</view>
             </view>
-            <text class="src">覆盖全国 34 个省级行政区；坐标为内置参考表（城市中心 / 省级中心），用于地图中心与天气查询，不作精确导航。</text>
+            <text class="src">覆盖全国 34 个省级行政区（含港澳台）；「具体地点」可填区县 / 景区 / 商圈；地图与天气按所选城市参考坐标定位，不作精确导航。</text>
         </view>
 
         <!-- 时间折叠选择器：展开后选年-月-日至年-月-日，具体时间选填 -->
