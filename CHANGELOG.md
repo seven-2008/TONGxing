@@ -14,6 +14,12 @@
 
 ---
 
+## [2026-12-26] 交通输入改为折叠面板（仿照时间行，合并车票块）— 前端
+- 改动：`pages/plan/plan.wxml` 将「交通」行改为「摘要 + 展开设置 ▼」，删除原先独立常驻的「交通票据」块，把交通文字输入、车票图片上传、识别明细、手动校对/补录与「清空 / 应用交通」按钮统一收进同一个折叠面板（与时间面板同级）；`pages/plan/plan.js` 新增 `transportOpen/transportDraft/transportSummary` 与 `syncTransportFromFields/toggleTransportPanel/onTransportInput/applyTransport/clearTransport`，在 `loadFields`、`applyTicketResults`、`resetFields`、`onFieldInput` 中同步摘要，手工改写不含原车次时清理旧票据；`pages/plan/plan.wxss` 新增 `.tp-input` 并将 `.ticket-block` 调整为面板内白底子卡。
+- 原因：用户反馈「交通」与「交通票据」分开同时出现显得割裂，要求仿照「时间」做成可折叠形式。
+- 影响：仅调整方案页交通输入交互；票据识别、时间轴避让、偏好门店、真实定位地图、时间折叠选择器、群聊与协同编辑逻辑均不变。
+- 验证：全量 JS `node --check`、WXML 标签与表达式规则校验通过；模拟页面实例跑通「初始收起 → 展开同步 → 手动填写并应用 → 图片识别写回摘要 → 手改清理旧票据 → 清空」，未出现独立常驻车票块。
+
 ## [2026-12-26] 交通票据图片自动扫描与时间规划优化 — 前端 + 后端 + 引擎
 - 改动：
   - 后端：新增 `cloudfunctions/ticket/index.js` + `package.json`，接收私有云存储图片 fileID，换取临时链接后调用 `wx.cloud.extend.AI` 视觉模型（`deepseek-v4.1-flash`）提取车票/机票文字；提示词要求忽略身份证/姓名等敏感字段；单张失败不影响其余票据，失败返回明确 code 供前端引导手动校对。

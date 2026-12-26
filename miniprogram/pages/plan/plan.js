@@ -58,7 +58,10 @@ Page({
         poiFallbackText: '', // 无精确命中时的同类建议
         poiKeyword: '',      // 当前偏好原文
 
-        // 交通票据图片与自动识别（仅影响「交通」输入块与每日时间轴）
+        // 交通折叠面板 + 车票图片自动识别（仅影响「交通」输入块与每日时间轴）
+        transportOpen: false,      // 交通折叠面板是否展开（仿照时间面板）
+        transportDraft: '',        // 面板内交通草稿（文字 / 识别结果）
+        transportSummary: '未设置，点「展开设置」添加车票或填写交通', // 字段行摘要
         ticketImages: [],      // [{id, tempPath, fileID, status, text, err}]
         tickets: [],           // 结构化票据 [{type, code, from, to, departDate, departTime, arriveTime, price, seat}]
         ticketBusy: false,     // 上传/识别中，防重复点击
@@ -445,6 +448,7 @@ Page({
             ticketMsg: (msg || '') + (tickets.length ? ('，识别到 ' + tickets.length + ' 段行程' + autoTimeMsg) : ''),
         });
         this.syncTimeFromFields(fields);
+        this.syncTransportFromFields(fields);
     },
 
     /** 预览车票原图 */
@@ -647,6 +651,7 @@ Page({
         });
         this.syncCityIndex(fields);
         this.syncTimeFromFields(fields);
+        this.syncTransportFromFields(fields);
         this.refreshTicketUrls();
     },
 
@@ -800,6 +805,86 @@ Page({
         });
     },
 
+    /* ==================== 交通折叠面板（车票图片 + 手动填写统一入口） ==================== */
+
+    /** 从「交通」字段回填折叠面板摘要与草稿 */
+    syncTransportFromFields: function (fields) {
+        var list = fields || this.data.fields || [];
+        var tf = null;
+        list.forEach(function (f) { if (f.key === '交通') tf = f; });
+        var value = (tf && tf.value) ? String(tf.value).trim() : '';
+        this.setData({
+            transportDraft: value,
+            transportSummary: value || '未设置，点「展开设置」添加车票或填写交通',
+        });
+    },
+
+    /** 展开/收起交通折叠面板；展开时同步当前字段值 */
+    toggleTransportPanel: function () {
+        var open = !this.data.transportOpen;
+        if (open) this.syncTransportFromFields();
+        this.setData({ transportOpen: open, ticketMsg: '' });
+    },
+
+    /** 面板内交通文本输入（草稿，点「应用交通」后写回字段） */
+    onTransportInput: function (e) {
+        this.setData({ transportDraft: e.detail.value });
+    },
+
+    /** 应用交通草稿：写回「交通」字段；手写内容不再包含已有车次时清理旧票据 */
+    applyTransport: function () {
+        var val = String(this.data.transportDraft || '').trim();
+        var tickets = this.data.tickets || [];
+        var keepTickets = false;
+        tickets.forEach(function (t) {
+            if (t.code && val.indexOf(t.code) >= 0) keepTickets = true;
+        });
+        if (!keepTickets) tickets = [];
+        var images = keepTickets ? (this.data.ticketImages || []) : [];
+        var fields = (this.data.fields || []).map(function (f) {
+            if (f.key !== '交通') return f;
+            return {
+                key: f.key,
+                value: val,
+                conf: val ? 1 : 0.3,
+                source: val ? '用户手动填写（可添加车票图片识别）' : '未设置，请手动填写或添加车票图片',
+                editable: true,
+                tickets: tickets,
+            };
+        });
+        store.save({ extracted: fields, tickets: tickets, ticketImages: images });
+        this.setData({
+            fields: fields,
+            tickets: tickets,
+            ticketImages: images,
+            transportOpen: false,
+            ticketEditOpen: false,
+            ticketMsg: '',
+        });
+        this.syncTransportFromFields(fields);
+        wx.showToast({ title: val ? '交通已设置' : '交通已清空', icon: 'success' });
+    },
+
+    /** 清空交通设置，同时清除票据识别结果，避免隐藏票据继续影响时间轴 */
+    clearTransport: function () {
+        var fields = (this.data.fields || []).map(function (f) {
+            if (f.key !== '交通') return f;
+            return { key: f.key, value: '', conf: 0.3, source: '未设置，请手动填写或添加车票图片', editable: true };
+        });
+        store.save({ extracted: fields, tickets: [], ticketImages: [] });
+        this.setData({
+            fields: fields,
+            tickets: [],
+            ticketImages: [],
+            transportDraft: '',
+            transportSummary: '未设置，点「展开设置」添加车票或填写交通',
+            transportOpen: false,
+            ticketEditOpen: false,
+            ticketEditText: '',
+            ticketMsg: '',
+        });
+    },
+
     syncCityIndex: function (fields) {
         var self = this;
         var dest = '';
@@ -835,6 +920,7 @@ Page({
         });
         this.setData({ fields: fields });
         if (key === '地点') this.syncMapToCity(val, '用户手动修正', val === oldCity);
+        if (key === '交通') this.syncTransportFromFields(fields);
     },
 
     pickCity: function (e) {
@@ -955,6 +1041,8 @@ Page({
         var fresh = extract.extractAll(st.inspirations || []);
         this.setData({ fields: fresh, result: null });
         this.syncCityIndex(fresh);
+        this.syncTimeFromFields(fresh);
+        this.syncTransportFromFields(fresh);
         store.save({ extracted: fresh });
     },
 

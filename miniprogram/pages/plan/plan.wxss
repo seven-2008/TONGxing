@@ -38,6 +38,11 @@
     border-radius: 16rpx; background: #f6f9f8; border: 2rpx solid #e3eeea;
 }
 .tp-h { display: block; margin-bottom: 12rpx; font-size: 25rpx; font-weight: 600; color: #1f2329; }
+.tp-input {
+    width: 100%; padding: 16rpx 18rpx; box-sizing: border-box;
+    border-radius: 12rpx; background: #ffffff; border: 2rpx solid #d9e8e2;
+    font-size: 25rpx; color: #1f2329; margin-bottom: 14rpx;
+}
 .tp-row {
     display: flex; align-items: center; justify-content: space-between;
     padding: 12rpx 0; border-bottom: 2rpx solid #e9f0ed;
@@ -200,9 +205,10 @@
 .vc-mine { margin-left: 16rpx; font-size: 21rpx; color: #fff; background: #0e7c66; padding: 4rpx 12rpx; border-radius: 8rpx; }
 
 /* ===== 交通票据图片与自动识别 ===== */
+/* 交通折叠面板内的票据子卡（白底，与外层浅绿面板区分层次） */
 .ticket-block {
-    margin-top: 14rpx; padding: 18rpx;
-    border-radius: 14rpx; background: #f6f9f8;
+    margin-top: 8rpx; padding: 16rpx;
+    border-radius: 14rpx; background: #ffffff;
     border: 2rpx solid #e3eeea;
 }
 .ticket-head { display: flex; align-items: center; justify-content: space-between; }
