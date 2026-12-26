@@ -102,6 +102,11 @@ Page({
         wx.switchTab({ url: '/pages/home/home' });
     },
 
+    /** 进入好友群聊列表 */
+    goChats: function () {
+        wx.navigateTo({ url: '/pages/chats/chats' });
+    },
+
     /** 进入好友共同编辑行程 */
     goCodoc: function () {
         wx.navigateTo({ url: '/pages/codoc/codoc' });

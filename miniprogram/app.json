@@ -5,6 +5,8 @@
     "pages/plan/plan",
     "pages/city/city",
     "pages/friends/friends",
+    "pages/chats/chats",
+    "pages/chat/chat",
     "pages/codoc/codoc",
     "pages/more/more",
     "pages/inspiration/inspiration",
@@ -57,6 +59,9 @@
   "permission": {
     "scope.userLocation": {
       "desc": "用于自动获取您当前位置，展示当地实时天气"
+    },
+    "scope.record": {
+      "desc": "用于群聊中发送语音消息"
     }
   },
   "requiredPrivateInfos": [

@@ -1,0 +1,64 @@
+<view class="page chats-page">
+
+    <!-- 云环境异常提示 -->
+    <view class="card cloud-error" wx:if="{{!cloudOk}}">
+        <text class="ce-title">群聊功能暂不可用</text>
+        <text class="ce-desc">{{errMsg}}</text>
+        <text class="ce-hint">需开通微信云开发并上传 cloudfunctions/chat 云函数。其余旅行功能不受影响。</text>
+        <view class="btn-primary" bindtap="refresh">重试连接</view>
+    </view>
+
+    <block wx:if="{{cloudOk}}">
+        <!-- 顶部：创建群聊入口 -->
+        <view class="card ch-head">
+            <view class="ch-head-row">
+                <view>
+                    <text class="ch-title">我的群聊</text>
+                    <text class="ch-sub">和好友建群，发文字、图片、语音</text>
+                </view>
+                <view class="ch-create-btn" bindtap="toggleCreate">{{creating ? '收起' : '+ 创建群聊'}}</view>
+            </view>
+        </view>
+
+        <!-- 创建群聊面板（折叠展开） -->
+        <view class="card create-panel" wx:if="{{creating}}">
+            <text class="ch-h3">群聊名称（选填）</text>
+            <input class="ch-input" value="{{groupName}}" maxlength="20" placeholder="如：五一厦门四人行" bindinput="onNameInput" />
+            <text class="ch-h3 ch-mt">选择好友（至少 1 人）</text>
+            <text class="ch-empty" wx:if="{{friends.length === 0}}">还没有好友，请先到好友页添加</text>
+            <view class="ch-pick" wx:for="{{friends}}" wx:key="openid" data-openid="{{item.openid}}" bindtap="toggleFriend">
+                <text class="ch-av">{{item.emoji || '🧳'}}</text>
+                <view class="ch-pick-info">
+                    <text class="ch-pick-name">{{item.name || '旅行者'}}</text>
+                    <text class="ch-pick-code">同行号 {{item.code}}</text>
+                </view>
+                <view class="ch-check {{item._checked ? 'checked' : ''}}">{{item._checked ? '✓' : ''}}</view>
+            </view>
+            <text class="ch-msg" wx:if="{{createMsg}}">{{createMsg}}</text>
+            <view class="btn-primary" bindtap="createGroup" wx:if="{{!createBusy}}">创建并进入群聊</view>
+            <view class="btn-primary" wx:else>创建中…</view>
+        </view>
+
+        <!-- 群聊列表 -->
+        <view class="card ch-list-card">
+            <text class="ch-empty" wx:if="{{!loading && groups.length === 0}}">还没有群聊，点上方「+ 创建群聊」把好友拉进来吧</text>
+            <view class="ch-item" wx:for="{{groups}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="openGroup">
+                <view class="ch-avatars">
+                    <text class="ch-av" wx:for="{{item.emojis}}" wx:for-item="e" wx:key="*this">{{e}}</text>
+                </view>
+                <view class="ch-item-info">
+                    <view class="ch-item-top">
+                        <text class="ch-item-name">{{item.name}}</text>
+                        <text class="ch-item-cnt">{{item.memberCount}}人</text>
+                    </view>
+                    <text class="ch-item-last">{{item.lastMsg ? (item.lastMsg.senderName + '：' + item.lastMsg.text) : '还没有消息，打个招呼吧～'}}</text>
+                </view>
+                <text class="ch-item-arrow">›</text>
+            </view>
+        </view>
+
+        <text class="src">群聊内容保存在微信云开发数据库与云存储，仅群成员可见；图片与语音按群隔离存放。</text>
+    </block>
+
+    <view class="empty" wx:if="{{loading && cloudOk}}">加载中…</view>
+</view>

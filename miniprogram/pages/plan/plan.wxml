@@ -57,9 +57,54 @@
     <view class="card">
         <view class="field-row" wx:for="{{fields}}" wx:key="key">
             <text class="field-k">{{item.key}}</text>
-            <input class="field-v" value="{{item.value}}" data-key="{{item.key}}" bindinput="onFieldInput" placeholder="请填写" />
+            <block wx:if="{{item.key === '时间'}}">
+                <text class="field-v field-time-summary">{{timeSummary}}</text>
+                <view class="time-toggle" bindtap="toggleTimePanel">{{timeOpen ? '收起 ▲' : '展开设置 ▼'}}</view>
+            </block>
+            <input class="field-v" wx:else value="{{item.value}}" data-key="{{item.key}}" bindinput="onFieldInput" placeholder="请填写" />
             <text class="conf" wx:if="{{item.conf < 1}}">{{item.conf}}</text>
             <text class="conf" wx:else>已修正</text>
+        </view>
+
+        <!-- 时间折叠选择器：展开后选年-月-日至年-月-日，具体时间选填 -->
+        <view class="time-panel" wx:if="{{timeOpen}}">
+            <text class="tp-h">选择出行时间（起止日期决定行程天数）</text>
+            <view class="tp-row">
+                <text class="tp-k">开始日期</text>
+                <picker mode="date" value="{{timeStart}}" start="2020-01-01" end="2035-12-31" bindchange="onTimeStartChange">
+                    <view class="tp-picker">{{timeStart || '年-月-日'}} ▾</view>
+                </picker>
+            </view>
+            <view class="tp-row">
+                <text class="tp-k">结束日期</text>
+                <picker mode="date" value="{{timeEnd}}" start="2020-01-01" end="2035-12-31" bindchange="onTimeEndChange">
+                    <view class="tp-picker">{{timeEnd || '年-月-日'}} ▾</view>
+                </picker>
+            </view>
+            <view class="tp-row">
+                <text class="tp-k">具体时间（选填）</text>
+                <view class="tp-switch {{timeHasClock ? 'on' : ''}}" bindtap="toggleTimeClock">{{timeHasClock ? '已开启' : '未开启'}}</view>
+            </view>
+            <block wx:if="{{timeHasClock}}">
+                <view class="tp-row">
+                    <text class="tp-k">每日开始</text>
+                    <picker mode="time" value="{{timeStartClock}}" bindchange="onTimeStartClockChange">
+                        <view class="tp-picker">{{timeStartClock}} ▾</view>
+                    </picker>
+                </view>
+                <view class="tp-row">
+                    <text class="tp-k">每日结束</text>
+                    <picker mode="time" value="{{timeEndClock}}" bindchange="onTimeEndClockChange">
+                        <view class="tp-picker">{{timeEndClock}} ▾</view>
+                    </picker>
+                </view>
+            </block>
+            <view class="tp-preview">已选：{{timeDraft}}{{timeDays > 0 ? '（共 ' + timeDays + ' 天）' : ''}}</view>
+            <text class="tp-err" wx:if="{{timeErr}}">{{timeErr}}</text>
+            <view class="btn-row">
+                <view class="btn-ghost" bindtap="clearTimeRange">清空</view>
+                <view class="btn-primary" bindtap="applyTimeRange">应用时间</view>
+            </view>
         </view>
 
         <!-- 地点块：真实定位 + 微信原生真实地图（紧邻地点行，其他字段不受影响） -->

@@ -14,6 +14,15 @@
 
 ---
 
+## [2026-12-26] 新增好友群聊（文字/图片/语音）与方案页时间折叠选择器 — 前端 + 后端 + 数据库
+- 改动：
+  - 后端（新增 `cloudfunctions/chat/index.js` + `package.json`）：单云函数 action 分发，含 `dashboard/create/invite/messages/send/leave/dismiss`；新增集合 `tx_groups`、`tx_group_msgs`；身份取 `OPENID`，建群/邀请仅限我的好友（`tx_friendships` 校验），消息 seq 由 `db.runTransaction` 原子自增，图片/语音二进制走 `wx.cloud.uploadFile`、库内只存 `cloud://` fileID。
+  - 前端群聊（新增 `utils/chat-api.js`、`pages/chats/chats.*`、`pages/chat/chat.*`；改 `app.json`、`pages/friends/friends.js/wxml/wxss`）：好友页新增「好友群聊」入口；群聊列表支持勾选好友建群；聊天窗口支持文字、拍照/相册图片（点击全屏预览）、按住说话录音（松手发送、上滑取消、点击播放、显示秒数）、3 秒按 seq 增量轮询、查看成员、邀请好友、退出/解散；`app.json` 注册两页并声明 `scope.record`。
+  - 前端时间输入（改 `pages/plan/plan.js/wxml/wxss`、`utils/extract.js`、`utils/plan-engine.js`）：「时间」行改为「摘要 + 展开设置 ▼」折叠面板，展开后选开始/结束「年-月-日」与选填「每日开始/结束时间」；`extract.js` 新增 `parseDateRange/expandDates/formatDateRange/addDays` 与 `timeRange` 结构化约束，日期区间自动展开为逐日累计天数（上限 14 天）；`plan-engine.js` 候选 `dates` 展示起止文案与时段，按天时间轴展开连续日期并按所选时段动态分配 4 个活动点，未设时段时保持原默认节奏。
+- 原因：用户要求好友可建群并在群内实现与微信聊天一致的文字/图片/语音能力；原方案页「时间」为裸输入框，用户不清楚填写格式与起止语义，需要折叠式日期与具体时段选择。
+- 影响：新增 2 个集合与 1 个云函数（需上传部署并设集合权限「所有用户不可读写」），原有 `friend`/`trip`/`codoc` 云函数与集合、好友关系、协同投票、共同编辑、真实定位与地图均不变；时间改造兼容旧版灵感抽取的自由文本日期。
+- 验证：全部 JS `node --check` 通过、4 个改动 WXML 标签配对与 `wx:else`/三元规则校验通过；内存模拟数据库跑通群聊建群（非好友被拒绝）、文字/图片/语音发送与 seq 递增、按 `afterSeq` 增量拉取、成员邀请、退出与解散；回归验证结构化起止+时段生成 3 天时间轴（09:00/12:05/15:05/17:50）、旧文本灵感 3 天与无具体时间默认节奏。验证清单见 `miniprogram/真机验证步骤.md`。
+
 ## [2026-12-26] 方案页地点接入真实定位与原生地图 — 前端
 - 改动：仅改 `miniprogram/pages/plan/plan.js/wxml/wxss` 三件套。在「第一步 · 确认输入要素」的「地点」行下方新增真实地点块：进入页面自动 `wx.getLocation(gcj02)` → 反向地理编码得真实城市 → 写回「地点」字段（`conf=1`，来源「实时定位·反向地理编码」）→ 拉取 Open-Meteo 实时天气并按真实城市写入 `weatherCache`；下方嵌入微信原生 `<map>` 真实底图，显示当前定位点与标记、地址、三态徽章（实时/内置回退/未授权）、经纬度、「重新定位」与权限拒绝时「去设置」。手动改地点或选内置城市时地图中心跟随，与实时定位一致则保留实时点。并同步到开发者工具当前打开的桌面副本。
 - 原因：原「地点」仅来自灵感文本抽取或常驻城市/内置城市选择器，生成方案时并非真实地点，且页面无地图与定位。

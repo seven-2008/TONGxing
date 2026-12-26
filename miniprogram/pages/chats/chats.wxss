@@ -1,0 +1,64 @@
+/* 群聊列表页样式 —— 与好友页青绿主题一致 */
+.chats-page { padding-bottom: 60rpx; }
+
+.cloud-error { border: 2rpx solid #f3c9c2; background: #fff7f5; }
+.ce-title { display: block; font-size: 30rpx; font-weight: 600; color: #c0392b; }
+.ce-desc { display: block; margin-top: 10rpx; font-size: 26rpx; color: #7a4b44; }
+.ce-hint { display: block; margin: 14rpx 0; font-size: 22rpx; color: #9a6b64; line-height: 1.6; }
+
+.ch-head-row { display: flex; align-items: center; justify-content: space-between; }
+.ch-title { display: block; font-size: 32rpx; font-weight: 700; color: #1f2329; }
+.ch-sub { display: block; margin-top: 8rpx; font-size: 22rpx; color: #8a9099; }
+.ch-create-btn {
+    flex: none; padding: 16rpx 26rpx; border-radius: 14rpx;
+    background: #0e7c66; color: #ffffff; font-size: 24rpx;
+}
+
+.create-panel { margin-top: 16rpx; border: 2rpx solid #b7e3d3; background: #f7fcfa; }
+.ch-h3 { display: block; font-size: 26rpx; font-weight: 600; color: #1f2329; }
+.ch-mt { margin-top: 24rpx; }
+.ch-input {
+    margin-top: 14rpx; height: 76rpx; padding: 0 20rpx;
+    border: 2rpx solid #e4e7eb; border-radius: 12rpx;
+    background: #ffffff; font-size: 26rpx;
+}
+.ch-pick {
+    display: flex; align-items: center; padding: 16rpx 0;
+    border-bottom: 2rpx solid #eaf2ef;
+}
+.ch-av {
+    flex: none; width: 64rpx; height: 64rpx; margin-right: 18rpx;
+    border-radius: 50%; background: #e8f4ef; text-align: center;
+    line-height: 64rpx; font-size: 32rpx;
+}
+.ch-pick-info { flex: 1; display: flex; flex-direction: column; }
+.ch-pick-name { font-size: 27rpx; color: #1f2329; }
+.ch-pick-code { margin-top: 4rpx; font-size: 21rpx; color: #9aa0a8; }
+.ch-check {
+    flex: none; width: 44rpx; height: 44rpx; line-height: 40rpx; text-align: center;
+    border-radius: 50%; border: 2rpx solid #d0d7dc; color: #ffffff; font-size: 26rpx;
+}
+.ch-check.checked { background: #0e7c66; border-color: #0e7c66; }
+.ch-msg { display: block; margin: 16rpx 0; font-size: 23rpx; color: #2b6cb0; }
+.ch-empty { display: block; padding: 36rpx 0; text-align: center; font-size: 24rpx; color: #9aa0a8; }
+
+.ch-list-card { margin-top: 16rpx; padding: 8rpx 24rpx; }
+.ch-item { display: flex; align-items: center; padding: 22rpx 0; border-bottom: 2rpx solid #f0f2f5; }
+.ch-item:last-child { border-bottom: none; }
+.ch-avatars { flex: none; display: flex; flex-wrap: wrap; width: 108rpx; margin-right: 16rpx; }
+.ch-avatars .ch-av {
+    width: 48rpx; height: 48rpx; margin: 0 4rpx 4rpx 0;
+    line-height: 48rpx; font-size: 24rpx;
+}
+.ch-item-info { flex: 1; min-width: 0; }
+.ch-item-top { display: flex; align-items: center; }
+.ch-item-name {
+    flex: 1; font-size: 28rpx; font-weight: 600; color: #1f2329;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ch-item-cnt { flex: none; font-size: 21rpx; color: #9aa0a8; margin-left: 12rpx; }
+.ch-item-last {
+    display: block; margin-top: 8rpx; font-size: 23rpx; color: #8a9099;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ch-item-arrow { flex: none; margin-left: 12rpx; font-size: 40rpx; color: #b7c0c6; }

@@ -1,0 +1,106 @@
+<view class="page chat-page">
+
+    <!-- 顶部群信息条（点击查看成员） -->
+    <view class="chat-header" bindtap="toggleMembers">
+        <text class="ch-back" catchtap="goBack">‹</text>
+        <view class="ch-hd-info">
+            <text class="ch-hd-name">{{groupName}}</text>
+            <text class="ch-hd-sub">{{group.memberCount ? (group.memberCount + ' 人') : '群聊'}} · 点此查看成员</text>
+        </view>
+        <text class="ch-hd-more">···</text>
+    </view>
+
+    <!-- 云环境异常 -->
+    <view class="chat-err" wx:if="{{errMsg}}">{{errMsg}}</view>
+
+    <!-- 消息滚动区 -->
+    <scroll-view class="msg-scroll" scroll-y scroll-into-view="msg-{{scrollSeq}}" scroll-with-animation>
+        <view class="msg-empty" wx:if="{{!loading && messages.length === 0}}">还没有消息，发条文字、图片或语音打个招呼吧</view>
+        <view class="msg-tip" wx:if="{{loading}}">加载消息中…</view>
+
+        <view class="msg-row {{item._mine ? 'mine' : ''}}" wx:for="{{messages}}" wx:key="seq" id="msg-{{item.seq}}">
+            <text class="msg-av" wx:if="{{!item._mine}}">{{item.senderEmoji}}</text>
+            <view class="msg-body">
+                <text class="msg-sender" wx:if="{{!item._mine}}">{{item.senderName}} · {{item._time}}</text>
+                <view class="msg-bubble {{item._mine ? 'bubble-mine' : ''}} {{item.type === 'image' ? 'bubble-img' : ''}}" wx:if="{{item.type === 'text'}}">
+                    <text class="msg-text">{{item.text}}</text>
+                </view>
+                <view class="msg-bubble bubble-img {{item._mine ? 'bubble-mine' : ''}}" wx:elif="{{item.type === 'image'}}">
+                    <image class="msg-img" src="{{item.fileID}}" mode="widthFix" bindtap="previewImage" data-url="{{item.fileID}}" />
+                </view>
+                <view class="msg-bubble bubble-voice {{item._mine ? 'bubble-mine' : ''}} {{playingSeq === item.seq ? 'voice-playing' : ''}}"
+                      wx:elif="{{item.type === 'voice'}}"
+                      bindtap="playVoice" data-seq="{{item.seq}}" data-url="{{item.fileID}}">
+                    <text class="voice-ico">{{playingSeq === item.seq ? '▶' : '◉'}}</text>
+                    <text class="voice-sec">{{item.durationSec}}″</text>
+                    <text class="voice-wave">)))</text>
+                </view>
+            </view>
+            <text class="msg-av" wx:if="{{item._mine}}">{{myEmoji}}</text>
+        </view>
+        <view class="msg-bottom-pad"></view>
+    </scroll-view>
+
+    <!-- 录音浮层（按住说话时显示） -->
+    <view class="rec-mask" wx:if="{{recording}}">
+        <view class="rec-box {{recordCancel ? 'rec-cancel' : ''}}">
+            <text class="rec-big">{{recordCancel ? '松开手指，取消发送' : (recordSec + '″')}}</text>
+            <text class="rec-sub">{{recordCancel ? '手指上滑可取消发送' : '松开即发送 · 上滑取消'}}</text>
+        </view>
+    </view>
+
+    <!-- 底部输入栏（对齐微信：文字输入 + 语音按钮 + 图片「+」） -->
+    <view class="input-bar">
+        <view class="bar-btn voice-switch" catchtouchstart="startRecord" catchtouchmove="onRecordMove" catchtouchend="stopRecord">🎙 按住说话</view>
+        <input class="bar-input" value="{{inputText}}" bindinput="onTextInput" bindconfirm="sendText" confirm-type="send" placeholder="发消息…" />
+        <view class="bar-btn send-btn" bindtap="sendText" wx:if="{{inputText}}">发送</view>
+        <view class="bar-btn plus-btn" bindtap="toggleMore" wx:else>＋</view>
+    </view>
+
+    <!-- 扩展栏：图片 / 邀请好友 -->
+    <view class="more-panel" wx:if="{{showMore}}">
+        <view class="more-item" bindtap="chooseImage">
+            <text class="more-ico">🖼</text>
+            <text class="more-txt">图片</text>
+        </view>
+        <view class="more-item" bindtap="openInvite">
+            <text class="more-ico">👥</text>
+            <text class="more-txt">邀请好友</text>
+        </view>
+    </view>
+
+    <!-- 成员面板 -->
+    <view class="drawer-mask" wx:if="{{showMembers}}" bindtap="toggleMembers"></view>
+    <view class="drawer" wx:if="{{showMembers}}">
+        <view class="drawer-head">
+            <text class="drawer-title">群成员（{{group.memberCount}}）</text>
+            <text class="drawer-close" bindtap="toggleMembers">关闭</text>
+        </view>
+        <view class="member-row" wx:for="{{group.members}}" wx:for-item="m" wx:key="openid">
+            <text class="msg-av">{{m.emoji}}</text>
+            <text class="member-name">{{m.name}}</text>
+            <text class="member-owner" wx:if="{{m.openid === group.owner}}">群主</text>
+        </view>
+        <view class="btn-row drawer-ops">
+            <view class="btn-ghost" bindtap="openInvite">邀请好友</view>
+            <view class="btn-minor" bindtap="leaveGroup">{{group.isOwner ? '解散群聊' : '退出群聊'}}</view>
+        </view>
+    </view>
+
+    <!-- 邀请好友面板 -->
+    <view class="drawer-mask" wx:if="{{inviteOpen}}" bindtap="closeInvite"></view>
+    <view class="drawer" wx:if="{{inviteOpen}}">
+        <view class="drawer-head">
+            <text class="drawer-title">邀请好友入群</text>
+            <text class="drawer-close" bindtap="closeInvite">关闭</text>
+        </view>
+        <text class="invite-empty" wx:if="{{inviteFriends.length === 0}}">没有可邀请的好友（好友都在群里，或尚未添加好友）</text>
+        <view class="member-row" wx:for="{{inviteFriends}}" wx:key="openid" data-openid="{{item.openid}}" bindtap="toggleInviteFriend">
+            <text class="msg-av">{{item.emoji || '🧳'}}</text>
+            <text class="member-name">{{item.name || '旅行者'}}</text>
+            <view class="invite-check {{item._checked ? 'checked' : ''}}">{{item._checked ? '✓' : ''}}</view>
+        </view>
+        <text class="invite-msg" wx:if="{{inviteMsg}}">{{inviteMsg}}</text>
+        <view class="btn-primary" bindtap="submitInvite">确认邀请</view>
+    </view>
+</view>

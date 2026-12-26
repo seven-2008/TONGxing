@@ -48,6 +48,18 @@ Page({
         mapLon: 120.15,      // 地图中心经度
         mapScale: 13,
         mapMarkers: [],      // 地图标记点 [{id, latitude, longitude, name}]
+
+        // 时间折叠选择器（只影响「时间」输入行，其余字段保持原样）
+        timeOpen: false,          // 折叠面板是否展开
+        timeStart: '',            // 开始日期 YYYY-MM-DD
+        timeEnd: '',              // 结束日期 YYYY-MM-DD
+        timeHasClock: false,      // 是否填写具体起止时间（选填）
+        timeStartClock: '09:00',  // 每日开始时间
+        timeEndClock: '20:00',    // 每日结束时间
+        timeSummary: '未设置，点「展开设置」选起止日期', // 字段行摘要（已应用）
+        timeDraft: '请选择开始与结束日期',              // 面板内实时预览
+        timeDays: 0,              // 预览天数
+        timeErr: '',              // 行内校验提示
     },
 
     onLoad: function () {
@@ -332,6 +344,140 @@ Page({
         if (!fields.length) fields = extract.extractAll([]); // 返回 7 个空字段
         this.setData({ fields: fields, cityList: cityProfiles.listCities() });
         this.syncCityIndex(fields);
+        this.syncTimeFromFields(fields);
+    },
+
+    /* ==================== 时间折叠选择器（年-月-日 + 选填具体时间） ==================== */
+
+    /** 从「时间」字段回填选择器：优先结构化 timeRange，兼容旧版自由文本 */
+    syncTimeFromFields: function (fields) {
+        var list = fields || this.data.fields || [];
+        var tf = null;
+        list.forEach(function (f) { if (f.key === '时间') tf = f; });
+        var today = extract.formatISODate(new Date());
+        var tomorrow = extract.addDays(today, 1);
+        var range = (tf && tf.timeRange) || extract.parseDateRange(tf && tf.value);
+        var start = (range && range.start) || today;
+        var end = (range && range.end) || tomorrow;
+        var hasClock = !!(tf && tf.timeRange && tf.timeRange.startTime && tf.timeRange.endTime);
+        var startClock = (tf && tf.timeRange && tf.timeRange.startTime) || '09:00';
+        var endClock = (tf && tf.timeRange && tf.timeRange.endTime) || '20:00';
+        var summary = (tf && tf.value) ? tf.value : '未设置，点「展开设置」选起止日期';
+        this.setData({
+            timeStart: start,
+            timeEnd: end,
+            timeHasClock: hasClock,
+            timeStartClock: startClock,
+            timeEndClock: endClock,
+            timeSummary: summary,
+            timeErr: '',
+        });
+        this.refreshTimeDraft();
+    },
+
+    /** 根据当前草稿计算预览文案与天数 */
+    refreshTimeDraft: function () {
+        var r = {
+            start: this.data.timeStart,
+            end: this.data.timeEnd,
+            startTime: this.data.timeHasClock ? this.data.timeStartClock : '',
+            endTime: this.data.timeHasClock ? this.data.timeEndClock : '',
+        };
+        var days = extract.expandDates(r.start, r.end).length;
+        var draft = r.start ? extract.formatDateRange(r) : '请选择开始与结束日期';
+        this.setData({ timeDraft: draft, timeDays: days });
+    },
+
+    /** 展开/收起时间折叠面板 */
+    toggleTimePanel: function () {
+        var open = !this.data.timeOpen;
+        if (open) this.syncTimeFromFields();
+        this.setData({ timeOpen: open, timeErr: '' });
+    },
+
+    /** 选择开始日期：若结束日期早于开始日期则自动对齐 */
+    onTimeStartChange: function (e) {
+        var start = e.detail.value;
+        var end = this.data.timeEnd;
+        if (end && end < start) end = start;
+        this.setData({ timeStart: start, timeEnd: end, timeErr: '' });
+        this.refreshTimeDraft();
+    },
+
+    /** 选择结束日期 */
+    onTimeEndChange: function (e) {
+        this.setData({ timeEnd: e.detail.value, timeErr: '' });
+        this.refreshTimeDraft();
+    },
+
+    /** 开启/关闭具体时间（选填） */
+    toggleTimeClock: function () {
+        this.setData({ timeHasClock: !this.data.timeHasClock, timeErr: '' });
+        this.refreshTimeDraft();
+    },
+
+    onTimeStartClockChange: function (e) {
+        this.setData({ timeStartClock: e.detail.value, timeErr: '' });
+        this.refreshTimeDraft();
+    },
+
+    onTimeEndClockChange: function (e) {
+        this.setData({ timeEndClock: e.detail.value, timeErr: '' });
+        this.refreshTimeDraft();
+    },
+
+    /** 应用选好的起止日期与具体时段，写回「时间」字段 */
+    applyTimeRange: function () {
+        var start = this.data.timeStart;
+        var end = this.data.timeEnd || start;
+        if (!start) { this.setData({ timeErr: '请先选择开始日期' }); return; }
+        if (end < start) { this.setData({ timeErr: '结束日期不能早于开始日期' }); return; }
+        var hasClock = this.data.timeHasClock;
+        if (hasClock && this.data.timeEndClock <= this.data.timeStartClock) {
+            this.setData({ timeErr: '结束时间需晚于开始时间' });
+            return;
+        }
+        var r = {
+            start: start,
+            end: end,
+            startTime: hasClock ? this.data.timeStartClock : '',
+            endTime: hasClock ? this.data.timeEndClock : '',
+        };
+        var text = extract.formatDateRange(r);
+        var fields = (this.data.fields || []).map(function (f) {
+            if (f.key !== '时间') return f;
+            return {
+                key: f.key,
+                value: text,
+                conf: 1,
+                source: '日期时间选择器',
+                editable: true,
+                timeRange: r,
+            };
+        });
+        store.save({ extracted: fields });
+        this.setData({
+            fields: fields,
+            timeSummary: text,
+            timeOpen: false,
+            timeErr: '',
+        });
+        wx.showToast({ title: '时间已设置', icon: 'success' });
+    },
+
+    /** 清空时间设置 */
+    clearTimeRange: function () {
+        var fields = (this.data.fields || []).map(function (f) {
+            if (f.key !== '时间') return f;
+            return { key: f.key, value: '', conf: 0.3, source: '未设置，请手动选择', editable: true };
+        });
+        store.save({ extracted: fields });
+        this.setData({
+            fields: fields,
+            timeSummary: '未设置，点「展开设置」选起止日期',
+            timeOpen: false,
+            timeErr: '',
+        });
     },
 
     syncCityIndex: function (fields) {

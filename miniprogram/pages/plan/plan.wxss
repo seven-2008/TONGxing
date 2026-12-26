@@ -24,6 +24,42 @@
     color: #0e7c66;
 }
 
+/* 时间折叠选择器 */
+.field-time-summary {
+    flex: 1; font-size: 26rpx; color: #1f2329;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.time-toggle {
+    flex: none; margin-left: 12rpx; padding: 8rpx 16rpx;
+    border-radius: 12rpx; background: #e8f4ef; color: #0e7c66; font-size: 22rpx;
+}
+.time-panel {
+    margin: 14rpx 0 6rpx; padding: 20rpx;
+    border-radius: 16rpx; background: #f6f9f8; border: 2rpx solid #e3eeea;
+}
+.tp-h { display: block; margin-bottom: 12rpx; font-size: 25rpx; font-weight: 600; color: #1f2329; }
+.tp-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12rpx 0; border-bottom: 2rpx solid #e9f0ed;
+}
+.tp-k { font-size: 25rpx; color: #4a6b62; }
+.tp-picker {
+    min-width: 230rpx; padding: 12rpx 20rpx;
+    border-radius: 12rpx; background: #ffffff; border: 2rpx solid #d9e8e2;
+    font-size: 25rpx; color: #1f2329; text-align: center;
+}
+.tp-switch {
+    min-width: 120rpx; padding: 10rpx 20rpx; border-radius: 24rpx;
+    background: #e8ecef; color: #8a9099; font-size: 23rpx; text-align: center;
+}
+.tp-switch.on { background: #0e7c66; color: #ffffff; }
+.tp-preview {
+    margin: 16rpx 0 4rpx; padding: 14rpx 16rpx;
+    border-radius: 10rpx; background: #e8f4ef;
+    font-size: 23rpx; color: #0e7c66; line-height: 1.5;
+}
+.tp-err { display: block; margin: 10rpx 0; font-size: 22rpx; color: #c0392b; }
+
 /* 地点块：真实定位状态条 + 微信原生地图 */
 .loc-map-wrap {
     margin: 12rpx 0 4rpx;

@@ -16,6 +16,7 @@
  */
 
 var cityProfiles = require('./city-profiles');
+var extract = require('./extract');
 
 // 7 个评价维度：key / 名称 / 默认权重 / 方向(正/负)
 var DIMENSIONS = [
@@ -220,13 +221,17 @@ function generateCandidates(ctx) {
             name: (c.destination || '目的地') + ' · ' + tpl.style,
             scene: idx === 0 ? '首次到访 · 想一次看全' : idx === 1 ? '偏好人文 · 希望深入' : '轻松休闲 · 不赶时间',
             destination: c.destination || '',
-            dates: c.dates || '',
+            dates: c.datesLabel || c.dates || '',
+            dateStart: c.dateStart || '',
+            dateEnd: c.dateEnd || '',
+            startTime: c.startTime || '',
+            endTime: c.endTime || '',
             transport: c.transport || '',
             count: c.count || 0,
             estimate: estimate,
             tags: tpl.tags || [],
             spots: tpl.spots || [],
-            days: buildDays(tpl.spots, c.dates, c.weatherLevel),
+            days: buildDays(tpl.spots, c.dates, c.weatherLevel, c.startTime, c.endTime),
             pros: idx === 0 ? ['覆盖主要地标', '动线成熟'] : idx === 1 ? '人文线索强' : '节奏轻松',
             cons: idx === 0 ? '人流较多' : idx === 1 ? '需提前预约' : '打卡点较少',
             backup: tpl.spots.length > 2 ? '雨天改为室内展馆 + 室内茶席' : '',
@@ -264,19 +269,66 @@ function generateCandidates(ctx) {
     };
 }
 
-/** 把活动点铺到按天时间轴（上午/下午/晚上 + 缓冲），日期缺失时用占位 */
-function buildDays(spots, dates, weatherLevel) {
-    var slots = ['09:30', '13:30', '16:00', '19:00'];
-    var parts = String(dates || '').split('~').map(function (s) { return s.trim(); }).filter(Boolean);
+/** 把 HH:mm 转为当天分钟数 */
+function toMinutes(hhmm) {
+    var m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return -1;
+    var h = Number(m[1]);
+    var min = Number(m[2]);
+    if (h > 23 || min > 59) return -1;
+    return h * 60 + min;
+}
+
+/** 把分钟数格式化为 HH:mm（按 5 分钟取整） */
+function fromMinutes(total) {
+    var m = Math.max(0, Math.min(23 * 60 + 59, Math.round(total / 5) * 5));
+    return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
+
+/** 根据用户指定的起止时段生成 4 个活动时间点；未指定时保持默认节奏 */
+function buildSlots(startTime, endTime) {
+    var a = toMinutes(startTime);
+    var b = toMinutes(endTime);
+    if (a < 0 || b < 0 || b - a < 120) return ['09:30', '13:30', '16:00', '19:00'];
+    var span = b - a;
+    return [
+        fromMinutes(a),
+        fromMinutes(a + span * 0.28),
+        fromMinutes(a + span * 0.55),
+        fromMinutes(a + span * 0.80),
+    ];
+}
+
+/** 按时段判断上午/下午/晚上 */
+function periodOf(time) {
+    var m = toMinutes(time);
+    if (m < 0) return '上午';
+    return m < 12 * 60 ? '上午' : (m < 18 * 60 ? '下午' : '晚上');
+}
+
+/**
+ * 把活动点铺到按天时间轴（上午/下午/晚上 + 缓冲）。
+ * 日期区间自动展开为逐日；若用户填写了具体时段，则按该时段分配每天的活动时间。
+ */
+function buildDays(spots, dates, weatherLevel, startTime, endTime) {
+    var slots = buildSlots(startTime, endTime);
+    var range = extract.parseDateRange(dates);
+    // 逐日展开的日期串直接用完整日期列表；起止区间则展开为连续每一天
+    var parts = (range && Array.isArray(range.list) && range.list.length > 2 &&
+        range.list.every(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x); }))
+        ? range.list
+        : (range ? extract.expandDates(range.start, range.end)
+            : String(dates || '').split('~').map(function (s) { return s.trim(); }).filter(Boolean));
     var dayCount = parts.length || 1;
     var days = [];
     for (var d = 0; d < dayCount; d += 1) {
         var items = [];
         for (var i = 0; i < spots.length; i += 1) {
+            var t = slots[i % slots.length];
             items.push({
-                time: slots[i % slots.length],
+                time: t,
                 title: spots[i],
-                period: i < 2 ? '上午' : i === 2 ? '下午' : '晚上',
+                period: periodOf(t),
                 affected: weatherLevel === 'low' && i >= 2,
                 buffer: '预留 30 分钟转场',
             });

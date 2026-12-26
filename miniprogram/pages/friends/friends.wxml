@@ -101,6 +101,18 @@
             <text class="src">好友关系保存在微信云开发数据库，可跨设备、跨微信账号同步。删除会同时解除双方关系。</text>
         </view>
 
+        <!-- 好友群聊入口（可建群，发文字/图片/语音） -->
+        <view class="card cd-entry chat-entry" bindtap="goChats">
+            <view class="cd-entry-row">
+                <text class="cd-entry-ico">💬</text>
+                <view class="cd-entry-info">
+                    <text class="fx-h3">好友群聊</text>
+                    <text class="cd-entry-desc">拉好友建群，像微信一样发文字、图片和语音</text>
+                </view>
+                <text class="cd-entry-arrow">›</text>
+            </view>
+        </view>
+
         <!-- 共同编辑行程入口（好友间共享 + 共同编辑） -->
         <view class="card cd-entry" bindtap="goCodoc">
             <view class="cd-entry-row">

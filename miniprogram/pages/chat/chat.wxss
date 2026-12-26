@@ -1,0 +1,153 @@
+/* 群聊窗口样式 —— 对齐微信聊天布局与青绿主题 */
+page { background: #f2f4f6; }
+.chat-page {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    box-sizing: border-box;
+    background: #f2f4f6;
+}
+
+/* 顶部群信息条 */
+.chat-header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 100rpx;
+    padding: 0 24rpx;
+    background: #0e7c66;
+    color: #ffffff;
+}
+.ch-back { flex: none; width: 48rpx; font-size: 52rpx; line-height: 1; }
+.ch-hd-info { flex: 1; display: flex; flex-direction: column; }
+.ch-hd-name {
+    font-size: 32rpx; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ch-hd-sub { margin-top: 4rpx; font-size: 20rpx; opacity: 0.85; }
+.ch-hd-more { flex: none; font-size: 40rpx; letter-spacing: 2rpx; }
+.chat-err {
+    flex: none; padding: 16rpx 24rpx;
+    background: #fff2f0; color: #c0392b; font-size: 24rpx;
+}
+
+/* 消息滚动区 */
+.msg-scroll { flex: 1; height: 0; padding: 20rpx 24rpx 0; box-sizing: border-box; }
+.msg-empty, .msg-tip {
+    display: block; padding: 60rpx 0; text-align: center;
+    font-size: 24rpx; color: #9aa0a8;
+}
+.msg-row { display: flex; align-items: flex-start; margin-bottom: 28rpx; }
+.msg-row.mine { flex-direction: row-reverse; }
+.msg-av {
+    flex: none; width: 68rpx; height: 68rpx; margin: 0 16rpx;
+    border-radius: 12rpx; background: #e6f2ed;
+    text-align: center; line-height: 68rpx; font-size: 34rpx;
+}
+.msg-body { max-width: 74%; display: flex; flex-direction: column; }
+.msg-row.mine .msg-body { align-items: flex-end; }
+.msg-sender { margin: 0 0 8rpx 4rpx; font-size: 20rpx; color: #9aa0a8; }
+.msg-bubble {
+    padding: 18rpx 24rpx;
+    border-radius: 16rpx;
+    background: #ffffff;
+    color: #1f2329;
+    font-size: 28rpx;
+    line-height: 1.5;
+    word-break: break-all;
+}
+.bubble-mine { background: #95ec69; color: #17212b; }
+.bubble-img { padding: 6rpx; }
+.msg-img { display: block; width: 320rpx; max-width: 60vw; border-radius: 10rpx; }
+
+/* 语音气泡 */
+.bubble-voice {
+    display: flex; align-items: center;
+    min-width: 160rpx; padding: 18rpx 22rpx;
+}
+.voice-ico { flex: none; margin-right: 12rpx; font-size: 26rpx; color: #0e7c66; }
+.voice-sec { flex: none; font-size: 26rpx; font-weight: 600; }
+.voice-wave { flex: 1; text-align: right; font-size: 22rpx; letter-spacing: 2rpx; opacity: 0.65; }
+.voice-playing { background: #d9f5c8; }
+.msg-bottom-pad { height: 24rpx; }
+
+/* 底部输入栏 */
+.input-bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    min-height: 108rpx;
+    padding: 12rpx 20rpx;
+    background: #f7f8fa;
+    border-top: 2rpx solid #e5e7eb;
+}
+.bar-btn {
+    flex: none; height: 76rpx; line-height: 76rpx;
+    padding: 0 20rpx; border-radius: 12rpx;
+    background: #ffffff; border: 2rpx solid #e4e7eb;
+    font-size: 24rpx; color: #1f2329; text-align: center;
+}
+.voice-switch { margin-right: 14rpx; white-space: nowrap; }
+.bar-input {
+    flex: 1; height: 76rpx; padding: 0 20rpx;
+    border-radius: 12rpx; background: #ffffff;
+    border: 2rpx solid #e4e7eb; font-size: 28rpx;
+}
+.send-btn { margin-left: 14rpx; background: #0e7c66; border-color: #0e7c66; color: #ffffff; }
+.plus-btn { margin-left: 14rpx; width: 76rpx; padding: 0; font-size: 36rpx; }
+
+/* 扩展栏 */
+.more-panel {
+    flex: none; display: flex; height: 180rpx;
+    padding: 20rpx 40rpx; background: #f7f8fa;
+    border-top: 2rpx solid #e5e7eb;
+}
+.more-item { width: 140rpx; display: flex; flex-direction: column; align-items: center; }
+.more-ico {
+    width: 96rpx; height: 96rpx; line-height: 96rpx; text-align: center;
+    border-radius: 20rpx; background: #ffffff; font-size: 44rpx;
+}
+.more-txt { margin-top: 10rpx; font-size: 22rpx; color: #646a73; }
+
+/* 录音浮层 */
+.rec-mask {
+    position: fixed; left: 0; right: 0; top: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.35); z-index: 90;
+}
+.rec-box {
+    width: 360rpx; padding: 40rpx 24rpx; border-radius: 24rpx;
+    background: rgba(30, 34, 38, 0.9); text-align: center;
+}
+.rec-cancel { background: rgba(192, 57, 43, 0.92); }
+.rec-big { display: block; font-size: 44rpx; font-weight: 600; color: #ffffff; }
+.rec-sub { display: block; margin-top: 16rpx; font-size: 22rpx; color: rgba(255, 255, 255, 0.78); }
+
+/* 成员 / 邀请抽屉 */
+.drawer-mask {
+    position: fixed; left: 0; right: 0; top: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.35); z-index: 100;
+}
+.drawer {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    max-height: 72vh; overflow-y: auto;
+    padding: 28rpx 32rpx 40rpx;
+    background: #ffffff; border-radius: 28rpx 28rpx 0 0; z-index: 101;
+}
+.drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16rpx; }
+.drawer-title { font-size: 30rpx; font-weight: 600; color: #1f2329; }
+.drawer-close { font-size: 24rpx; color: #0e7c66; }
+.member-row {
+    display: flex; align-items: center; padding: 14rpx 0;
+    border-bottom: 2rpx solid #f2f4f6;
+}
+.member-name { flex: 1; margin-left: 8rpx; font-size: 27rpx; color: #1f2329; }
+.member-owner { font-size: 21rpx; color: #0e7c66; }
+.invite-check {
+    width: 42rpx; height: 42rpx; line-height: 38rpx; text-align: center;
+    border-radius: 50%; border: 2rpx solid #d0d7dc; color: #ffffff; font-size: 24rpx;
+}
+.invite-check.checked { background: #0e7c66; border-color: #0e7c66; }
+.invite-empty { display: block; padding: 28rpx 0; font-size: 24rpx; color: #9aa0a8; text-align: center; }
+.invite-msg { display: block; margin: 14rpx 0; font-size: 23rpx; color: #2b6cb0; }
+.drawer-ops { margin-top: 24rpx; }

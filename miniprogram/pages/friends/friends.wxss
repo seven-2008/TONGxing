@@ -266,7 +266,11 @@
     color: #0e7c66;
 }
 
-/* 共同编辑行程入口 */
+/* 群聊与共同编辑入口 */
+.chat-entry {
+    border: 2rpx solid #b7e3d3;
+    background: #f2fbf7;
+}
 .cd-entry {
     border: 2rpx solid #b7e3d3;
     background: #f7fcfa;

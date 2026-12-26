@@ -114,13 +114,102 @@ function field(key, value, conf, source, editable) {
 function pad(n) { return String(n).padStart(2, '0'); }
 function uniq(arr) { return arr.filter(function (x, i) { return arr.indexOf(x) === i; }); }
 
+/* ==================== 日期区间工具（时间折叠选择器 + 方案引擎共用） ==================== */
+
+/** 把 YYYY-MM-DD 字符串转为本地 Date（避免 UTC 解析导致跨日偏差） */
+function parseISODate(s) {
+    var m = String(s || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!m) return null;
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (isNaN(d.getTime())) return null;
+    return d;
+}
+
+/** 格式化本地 Date 为 YYYY-MM-DD */
+function formatISODate(d) {
+    if (!d || isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+
+/** 在日期上加减天数 */
+function addDays(dateStr, n) {
+    var d = parseISODate(dateStr);
+    if (!d) return '';
+    d.setDate(d.getDate() + Number(n || 0));
+    return formatISODate(d);
+}
+
+/** 从任意文本中解析起止日期区间（兼容 YYYY-MM-DD、M月D日、MM.DD） */
+function parseDateRange(text) {
+    var s = String(text || '');
+    var full = [];
+    var re = /(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/g;
+    var m;
+    while ((m = re.exec(s)) !== null) {
+        full.push(m[1] + '-' + pad(m[2]) + '-' + pad(m[3]));
+    }
+    if (full.length >= 2) return { start: full[0], end: full[full.length - 1], list: full };
+    var year = new Date().getFullYear();
+    var short = [];
+    var re2 = /(?:(\d{4})[-/.])?(\d{1,2})[-/.月](\d{1,2})日?/g;
+    while ((m = re2.exec(s)) !== null) {
+        short.push((m[1] || year) + '-' + pad(m[2]) + '-' + pad(m[3]));
+    }
+    if (short.length >= 2) return { start: short[0], end: short[1] };
+    if (short.length === 1) return { start: short[0], end: short[0] };
+    return null;
+}
+
+/** 展开起止日期为逐日数组（上限 14 天，防止极端输入拖慢渲染） */
+function expandDates(start, end) {
+    var a = parseISODate(start);
+    var b = parseISODate(end) || a;
+    if (!a) return [];
+    if (b < a) b = a;
+    var out = [];
+    var cur = new Date(a.getTime());
+    while (cur <= b && out.length < 14) {
+        out.push(formatISODate(cur));
+        cur.setDate(cur.getDate() + 1);
+    }
+    return out;
+}
+
+/** 把结构化时间区间格式化为字段展示文案 */
+function formatDateRange(r) {
+    if (!r || !r.start) return '';
+    var end = r.end || r.start;
+    var base = r.start === end ? r.start : (r.start + ' ~ ' + end);
+    return base + (r.startTime && r.endTime ? '（' + r.startTime + '–' + r.endTime + '）' : '');
+}
+
 /** 把字段列表转成方案生成引擎需要的约束对象 */
 function toConstraints(fields) {
     var obj = {};
     (fields || []).forEach(function (f) {
         var v = String(f.value || '').trim();
         if (f.key === '地点') obj.destination = v;
-        if (f.key === '时间') obj.dates = v;
+        if (f.key === '时间') {
+            if (f.timeRange && f.timeRange.start) {
+                var r = f.timeRange;
+                var days = expandDates(r.start, r.end || r.start);
+                obj.dates = days.join(' ~ ');          // 逐日展开，供 buildDays 按天铺排
+                obj.datesLabel = formatDateRange(r);   // 面向用户的展示文案
+                obj.dateStart = r.start;
+                obj.dateEnd = r.end || r.start;
+                obj.startTime = r.startTime || '';
+                obj.endTime = r.endTime || '';
+            } else {
+                obj.dates = v;                         // 兼容旧版灵感抽取的自由格式
+                var parsed = parseDateRange(v);
+                if (parsed) {
+                    obj.dates = expandDates(parsed.start, parsed.end).join(' ~ ');
+                    obj.datesLabel = v;
+                    obj.dateStart = parsed.start;
+                    obj.dateEnd = parsed.end;
+                }
+            }
+        }
         if (f.key === '预算') {
             var m = v.match(/\d+/);
             obj.budget = m ? Number(m[0]) : 0;
@@ -136,4 +225,13 @@ function toConstraints(fields) {
     return obj;
 }
 
-module.exports = { extractAll, toConstraints };
+module.exports = {
+    extractAll,
+    toConstraints,
+    parseISODate,
+    formatISODate,
+    addDays,
+    parseDateRange,
+    expandDates,
+    formatDateRange,
+};
