@@ -4,6 +4,10 @@
   "description": "同行旅行助手 - 协同规划云函数（行程码共享 + 一人一票）",
   "main": "index.js",
   "dependencies": {
-    "wx-server-sdk": "~2.6.3"
+    "wx-server-sdk": "~2.6.3",
+    "sax": "1.8.1"
+  },
+  "overrides": {
+    "sax": "1.8.1"
   }
 }

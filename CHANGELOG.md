@@ -14,6 +14,16 @@
 
 ---
 
+## [2026-12-26] 修复云函数 145 code exit unexpected（sax@2.0.0 与 Nodejs16 不兼容）— 后端 + 部署
+- 改动：
+  - `miniprogram/cloudfunctions/{trip,chat,codoc,ticket}/package.json`：`dependencies` 直接加 `"sax": "1.8.1"`，并加 `"overrides": { "sax": "1.8.1" }`。云端安装依赖时只有直接声明依赖才会把 `sax` 装回 1.x（只加 `overrides` 云端不会重装依赖，仍会加载 2.0.0）。
+  - `miniprogram/utils/trip-api.js`：`call()` 捕获 `-504002` / `code exit unexpected` 时改为可读提示「云函数运行失败（-504002）：请稍后重试；若持续出现，请重新上传 cloudfunctions/trip（云端安装依赖）」，不再直接抛原始长错误。
+  - `小程序正式发布操作手册.md`：2.5.2 末尾补充「Node.js 16 + sax@2.0.0」故障原因、修复方式与长期升级建议。
+- 原因：微信云开发 2026-12-18 公告——`sax@2.0.0` 要求 Node ≥ 22 且模块加载阶段使用 `WritableStream`；通过开发者工具 CLI 新建的云函数默认运行时为 `Nodejs16.13`，在 12-18 之后云端安装依赖会装到 `sax@2.0.0`，冷启动加载失败报 `-504002 | 145 code exit unexpected`。`friend` 早先手动部署（Nodejs20.19）不受影响，因此只有新部署的 `trip / chat / codoc / ticket` 报错。
+- 影响：仅云函数运行时（一起规划、群聊、共同编辑、票据识别）；本地规划、方案生成、离线场所库等前端功能不受影响。
+- 验证：经开发者工具自动化端口直连云函数实测：`trip` list → `{ok:true,list:[]}`；`trip` create → 返回行程码 `NYVZTJ`（id `df0a817a…`，标题「部署自检行程（可删除）」）；`chat` dashboard → `{ok:true,groups:[]}`；`codoc` list → `{ok:true,list:[]}`；`ticket` 空参 → `{ok:false,code:"NO_FILE"}`（函数已正常加载）；`friend` 仍正常（同行号 `JKSC-QUR4`）；`pingtest` 无依赖最小函数在 Nodejs16.13 返回 `{ok:true,node:"v16.13.1"}`，确认运行时本身可用、根因是 sax 2.0.0。
+- 遗留：云环境中留有诊断用最小函数 `pingtest`（不参与业务，可在云开发控制台云函数列表删除）；`tx_trips` 中留有 1 条 `部署自检行程（可删除）` 测试记录。
+
 ## [2026-12-26] 场所距离改为双距离：距当前位置 + 距城市中心 — 数据 + 检索 + 前端
 - 改动：
   - 检索：`miniprogram/utils/poi-db.js` 重写 `resolveCenter`，在原有主距离基准（`distanceKm / distanceFrom`，用于排序与兼容）之外同时保留 `cityCenter`（目的地城市中心）与 `userOrigin`（设备真实定位）；新增 `distanceFields(lat, lon, center)` 统一计算 `cityDistKm`（距城市中心）与 `originDistKm`（距当前位置），球面距离 100 km 以上取整、以内保留 1 位小数；`toFoodItem / toSpotItem / picksToItems` 全部改用该函数输出两个新字段；检索结果新增 `originOk` 标记是否传入真实定位；导出 `distanceFields`。

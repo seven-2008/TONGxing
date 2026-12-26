@@ -64,6 +64,10 @@ function call(action, data) {
         if (msg.indexOf('FunctionName parameter') !== -1 || msg.indexOf('not found') !== -1 || msg.indexOf('-501000') !== -1) {
             throw new Error('云函数未部署：请右键 cloudfunctions/trip 上传并部署（云端安装依赖）');
         }
+        if (msg.indexOf('-504002') !== -1 || msg.indexOf('code exit unexpected') !== -1) {
+            // 云函数已存在但运行失败：常见为依赖加载失败（如 sax@2.0.0 不兼容 Node16）或执行超时
+            throw new Error('云函数运行失败（-504002）：请稍后重试；若持续出现，请重新上传 cloudfunctions/trip（云端安装依赖）');
+        }
         if (msg.indexOf('env') !== -1 || msg.indexOf('not exist') !== -1) {
             throw new Error('云环境未开通：请在开发者工具点「云开发」开通环境');
         }

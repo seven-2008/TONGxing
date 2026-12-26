@@ -4,6 +4,10 @@
   "description": "同行旅行助手 - 好友群聊云函数（文字/图片/语音）",
   "main": "index.js",
   "dependencies": {
-    "wx-server-sdk": "~2.6.3"
+    "wx-server-sdk": "~2.6.3",
+    "sax": "1.8.1"
+  },
+  "overrides": {
+    "sax": "1.8.1"
   }
 }
